@@ -1,0 +1,5 @@
+work/
+site/
+epg/
+node_modules/
+*.log

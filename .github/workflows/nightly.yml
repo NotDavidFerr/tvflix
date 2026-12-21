@@ -1,0 +1,95 @@
+# TVFlix — mise à jour nocturne et mise en ligne
+# Chaque nuit : récupère les programmes TV (outil iptv-org/epg), ajoute les
+# notes TMDB des films et séries, puis publie le site sur GitHub Pages.
+# On peut aussi la lancer à la main : onglet « Actions » → « Mise à jour nocturne » → « Run workflow ».
+name: Mise à jour nocturne
+
+on:
+  schedule:
+    - cron: "15 3 * * *"        # tous les jours vers 3 h 15 UTC (4 h 15 à Paris en hiver)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["index.html"]       # republie aussi le site quand la page change
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer l'outil de programmes iptv-org
+        run: |
+          git clone --depth 1 https://github.com/iptv-org/epg.git epg
+          cd epg && npm install --no-audit --no-fund
+
+      - name: Choisir les chaînes (officielles d'abord, 10 par pays au plus)
+        run: node scripts/select-channels.mjs --epg epg --out work --per-country 10
+
+      - name: Récupérer les programmes (aujourd'hui et demain)
+        if: github.event_name != 'push'
+        continue-on-error: true      # une source en panne ne doit pas bloquer la mise en ligne
+        timeout-minutes: 120
+        run: |
+          cd epg
+          npm run grab --- --channels=$GITHUB_WORKSPACE/work/tvflix.channels.xml \
+            --output=$GITHUB_WORKSPACE/work/guide.xml --days=2 --maxConnections=10 --timeout=20000
+
+      - name: Reprendre le cache des notes TMDB
+        uses: actions/cache@v4
+        with:
+          path: work/tmdb-cache.json
+          key: tmdb-${{ github.run_id }}
+          restore-keys: tmdb-
+
+      - name: Reprendre les programmes de la dernière nuit (si on republie seulement la page)
+        if: github.event_name == 'push'
+        uses: actions/cache/restore@v4
+        with:
+          path: work/guide.xml
+          key: guide-none
+          restore-keys: guide-
+
+      - name: Garder les programmes pour une republication
+        if: github.event_name != 'push' && hashFiles('work/guide.xml') != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: work/guide.xml
+          key: guide-${{ github.run_id }}
+
+      - name: Convertir les programmes et ajouter les notes TMDB
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        run: node scripts/build-epg.mjs --xml work/guide.xml --work work --out site/data/epg
+
+      - name: Préparer le site
+        run: cp index.html site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

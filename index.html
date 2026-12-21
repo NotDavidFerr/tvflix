@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TVFlix — Chaînes TV du monde entier</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<style>
+  :root{--bg:#0b0b0f;--surface:#16161d;--text:#f5f5f7;--muted:#9aa0a6;--red:#e50914;--radius:10px}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;overflow-x:hidden}
+  header{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:24px;padding:16px 40px;transition:background .3s,box-shadow .3s}
+  header.scrolled{background:rgba(11,11,15,.95);box-shadow:0 4px 20px rgba(0,0,0,.5);padding-top:10px;padding-bottom:10px}
+  .logo{font-size:26px;font-weight:800;letter-spacing:2px;color:var(--red);text-shadow:0 2px 8px rgba(229,9,20,.4);cursor:pointer;user-select:none}
+  .logo span{color:#fff}
+  .src-badge{font-size:10px;font-weight:700;letter-spacing:1px;background:rgba(46,160,67,.15);color:#3fb950;border:1px solid rgba(63,185,80,.35);padding:3px 10px;border-radius:999px;white-space:nowrap}
+  .src-badge.demo{background:rgba(229,150,9,.12);color:#e3a008;border-color:rgba(227,160,8,.4)}
+  .src-badge.visitor{background:rgba(59,130,246,.15);color:#58a6ff;border-color:rgba(88,166,255,.35)}
+  #health-badge{display:none;background:rgba(148,148,160,.12);color:#c9cdd4;border-color:rgba(200,200,220,.25)}
+  .header-right{margin-left:auto}
+  .search-box{display:flex;align-items:center;background:rgba(0,0,0,.6);border:1px solid #333;border-radius:6px;padding:6px 12px;gap:8px}
+  .search-box:focus-within{border-color:#777}
+  .search-box input{background:transparent;border:none;outline:none;color:#fff;width:180px;font-size:13px}
+
+  /* LOADER */
+  #loader{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .4s}
+  #loader .big-logo{font-size:44px;font-weight:900;letter-spacing:4px;color:var(--red)}
+  #loader .big-logo span{color:#fff}
+  .spinner{width:42px;height:42px;border:3px solid rgba(255,255,255,.12);border-top-color:var(--red);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #load-msg{color:var(--muted);font-size:13px}
+  .bar{width:220px;height:4px;background:#222;border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+
+  /* HERO */
+  .hero{position:relative;min-height:min(72vh,620px);padding-top:110px;display:flex;align-items:flex-end;background:linear-gradient(120deg,#2b0a0f,#3a0d13 35%,#141422);overflow:hidden}
+  .hero::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 80% at 75% 30%,rgba(229,9,20,.18),transparent 60%),radial-gradient(ellipse 50% 60% at 20% 70%,rgba(60,60,180,.15),transparent 60%)}
+  .hero-content{position:relative;z-index:2;padding:0 48px 80px;max-width:640px}
+  .hero-tag{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:3px;color:var(--red);text-transform:uppercase;margin-bottom:14px}
+  .hero-tag::before{content:"";width:28px;height:2px;background:var(--red)}
+  .hero h1{font-size:clamp(28px,3.8vw,46px);font-weight:900;line-height:1.08;margin-bottom:12px}
+  .hero h1 em{font-style:normal;color:var(--red)}
+  .hero p{color:#c9cdd4;font-size:15px;line-height:1.6;margin-bottom:24px;max-width:520px}
+  #hero-stats{display:flex;gap:22px;margin-bottom:24px}
+  #hero-stats div b{display:block;font-size:22px;font-weight:800}
+  #hero-stats div small{color:var(--muted);font-size:12px}
+  .btn{display:inline-flex;align-items:center;gap:10px;border:none;cursor:pointer;font-size:16px;font-weight:700;padding:13px 26px;border-radius:8px;transition:transform .15s;font-family:inherit}
+  .btn:hover{transform:scale(1.04)}
+  .btn-play{background:#fff;color:#000}
+  .hero-meta{position:absolute;right:48px;bottom:80px;z-index:2}
+  .hero-live{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.15);padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;backdrop-filter:blur(6px)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--red);animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(229,9,20,.6)}70%{box-shadow:0 0 0 10px rgba(229,9,20,0)}100%{box-shadow:0 0 0 0 rgba(229,9,20,0)}}
+
+  main{position:relative;z-index:3;margin-top:-48px;padding-bottom:40px}
+  .row{margin-bottom:40px}
+  .row-head{display:flex;align-items:baseline;gap:12px;padding:0 48px;margin-bottom:12px}
+  .row-head h2{font-size:19px;font-weight:700}
+  .row-head .count{font-size:12px;color:var(--muted)}
+  .see-all{margin-left:auto;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap;transition:color .2s}
+  .see-all:hover{color:#fff}
+  .carousel{display:flex;gap:12px;overflow-x:auto;padding:12px 48px 20px;scrollbar-width:none}
+  .carousel::-webkit-scrollbar{display:none}
+  .carousel-wrap{position:relative}
+  .arrow{position:absolute;top:42%;transform:translateY(-50%);z-index:5;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(10,10,14,.8);color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s,background .2s}
+  .carousel-wrap:hover .arrow{opacity:1}
+  .arrow:hover{background:var(--red);border-color:var(--red)}
+  .arrow.left{left:10px}.arrow.right{right:10px}
+
+  .card{flex:none;width:200px;border-radius:var(--radius);overflow:hidden;cursor:pointer;position:relative;background:var(--surface);transition:transform .25s,box-shadow .25s;border:1px solid rgba(255,255,255,.06)}
+  .card:hover{transform:scale(1.06) translateY(-4px);box-shadow:0 14px 34px rgba(0,0,0,.6);z-index:4;border-color:rgba(255,255,255,.18)}
+  .card-visual{height:112px;display:flex;align-items:center;justify-content:center;position:relative;padding:10px}
+  .card-visual img{max-width:82%;max-height:74%;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+  .card-visual .fallback{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+  .card-visual .fallback .flag{font-size:28px}
+  .card-visual .fallback .ch-name{font-weight:800;font-size:13px;line-height:1.2;text-shadow:0 2px 6px rgba(0,0,0,.6);max-width:170px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .live-badge{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;gap:5px;background:rgba(0,0,0,.6);font-size:9px;font-weight:700;letter-spacing:1px;padding:4px 8px;border-radius:999px}
+  .live-badge i{width:6px;height:6px;border-radius:50%;background:var(--red);animation:pulse 1.4s infinite}
+  .q-badge{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.6);font-size:9px;font-weight:700;padding:4px 7px;border-radius:6px;color:#8ecf8e}
+  .geo-badge{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.65);font-size:9px;font-weight:600;padding:3px 7px;border-radius:6px;color:#e3a008;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .geo-badge.ok{color:#3fb950}
+  .geo-badge.blocked{color:#ff6b6b}
+  .h-badge{position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,.7);font-size:9px;font-weight:700;padding:3px 7px;border-radius:6px;letter-spacing:.3px}
+  .h-badge.up{color:#3fb950}
+  .h-badge.cors{color:#58a6ff}
+  .h-badge.down{color:#8a8f98}
+  .h-badge.check{color:#e3a008}
+  .card-info{padding:9px 11px 11px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .country-link{font-size:11px;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;transition:color .2s}
+  .country-link:hover{color:#fff;text-decoration:underline}
+  .card-info .play-ic{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;flex:none;font-size:10px;transition:background .2s}
+  .card:hover .play-ic{background:var(--red)}
+
+  /* PAGE PAYS / CATÉGORIE */
+  #country-page{display:none}
+  .page-head{display:flex;align-items:center;gap:16px;padding:84px 48px 6px;flex-wrap:wrap}
+  .back-btn{background:var(--surface);border:1px solid rgba(255,255,255,.15);color:#fff;padding:9px 18px;border-radius:8px;cursor:pointer;font-size:13px;font-family:inherit;transition:background .2s,border-color .2s}
+  .back-btn:hover{background:var(--red);border-color:var(--red)}
+  #cp-title{font-size:24px;font-weight:800}
+  .cp-count{font-size:13px;color:var(--muted)}
+  .cp-filter{margin:14px 48px 0}
+  .cp-filter input{width:280px;background:rgba(0,0,0,.6);border:1px solid #333;border-radius:6px;padding:9px 14px;color:#fff;font-size:13px;outline:none}
+  .cp-filter input:focus{border-color:#777}
+  .cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;padding:16px 48px 60px}
+  .cp-grid .card{width:100%}
+  .cp-sec{font-size:17px;font-weight:800;padding:22px 48px 0}
+  #cp-main-h{color:#fff}
+  .cp-main{padding-bottom:10px}
+  .cp-main .card{border-color:rgba(229,9,20,.45)}
+  .cp-empty{padding:40px 48px;color:var(--muted);font-size:14px}
+
+  /* PLAYER */
+  .player-overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center}
+  .player-overlay.open{display:flex}
+  .player-box{width:min(1080px,94vw)}
+  .player-top{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+  .player-top img{height:34px;object-fit:contain}
+  .player-top h3{font-size:19px;font-weight:800}
+  .player-top .t-cat{font-size:12px;color:var(--muted)}
+  .close-btn{margin-left:auto;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;width:38px;height:38px;border-radius:50%;font-size:15px;cursor:pointer}
+  .close-btn:hover{background:var(--red)}
+  .p-warn{display:none;margin-bottom:10px;padding:9px 14px;border-radius:8px;font-size:12.5px;line-height:1.5;border:1px solid rgba(227,160,8,.35);background:rgba(227,160,8,.1);color:#e3a008}
+  .p-warn.ok{border-color:rgba(63,185,80,.35);background:rgba(63,185,80,.1);color:#3fb950}
+  .p-warn.blocked{border-color:rgba(255,107,107,.35);background:rgba(255,107,107,.08);color:#ff6b6b}
+  .video-shell{position:relative;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+  video{width:100%;aspect-ratio:16/9;display:block;background:#000}
+  .unmute-hint{position:absolute;top:14px;left:14px;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.25);color:#fff;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;z-index:3}
+  .player-status{position:absolute;inset:0;display:none;flex-direction:column;gap:12px;align-items:center;justify-content:center;color:#c9cdd4;font-size:14px;text-align:center;padding:24px;background:rgba(0,0,0,.6);z-index:2}
+  .player-status code{font-size:11px;color:#e3a008;background:rgba(0,0,0,.5);padding:2px 8px;border-radius:5px}
+  .controls{position:absolute;left:0;right:0;bottom:0;padding:36px 16px 12px;display:flex;align-items:center;gap:14px;background:linear-gradient(transparent,rgba(0,0,0,.85));opacity:0;transition:opacity .25s;z-index:4}
+  .video-shell:hover .controls{opacity:1}
+  .ctl-btn{background:transparent;border:none;color:#fff;font-size:18px;cursor:pointer;padding:4px}
+  .ctl-btn:hover{transform:scale(1.15)}
+  input[type=range]{accent-color:var(--red);width:90px}
+  .live-ind{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#ff6b6b}
+  .live-ind i{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1.4s infinite}
+  #stream-idx{font-size:11px;color:var(--muted)}
+
+  footer{padding:36px 48px;border-top:1px solid #1e1e28;color:var(--muted);font-size:12px;line-height:1.9}
+  footer a{color:#8ecf8e}
+  @media(max-width:760px){
+    header{padding:12px 16px}.hero-meta{display:none}.src-badge,#health-badge{display:none !important}
+    .hero-content,.row-head,.carousel,footer,.page-head,.cp-grid,.cp-filter,.cp-sec{padding-left:16px;padding-right:16px}
+    .page-head{padding-top:76px}
+    .card{width:156px}.card-visual{height:90px}
+    .cp-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  }
+  /* ===== ONGLETS FILMS & MUSIQUE (Internet Archive) ===== */
+  .nav-tabs{display:flex;gap:4px}
+  .nav-tabs a{color:#c9cdd4;text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:6px;white-space:nowrap}
+  .nav-tabs a:hover{color:#fff;background:rgba(255,255,255,.08)}
+  .nav-tabs a.active{color:#fff;box-shadow:inset 0 -2px 0 var(--red)}
+  #media-section{display:none;padding:84px 0 40px;min-height:80vh}
+  .m-head{padding:0 48px 6px}
+  .m-head h1{font-size:clamp(26px,3.4vw,40px);font-weight:900;line-height:1.1}
+  .m-head p{color:var(--muted);font-size:14px;margin-top:6px;max-width:760px;line-height:1.55}
+  .m-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:16px 48px 4px}
+  .m-filters b{font-size:12px;color:var(--muted);font-weight:600;margin-right:4px}
+  .chip{background:var(--surface);border:1px solid rgba(255,255,255,.14);color:#e6e6ea;padding:8px 14px;border-radius:999px;font-size:13px;cursor:pointer;font-family:inherit}
+  .chip:hover{border-color:rgba(255,255,255,.4)}
+  .chip.on{background:#fff;color:#000;border-color:#fff;font-weight:700}
+  .m-search{margin-left:auto;background:rgba(0,0,0,.6);border:1px solid #333;border-radius:6px;padding:8px 12px;color:#fff;font-size:13px;width:240px;font-family:inherit}
+  #m-rows{padding-top:18px}
+  .m-card{flex:none;width:150px;cursor:pointer;border-radius:8px;overflow:hidden;background:var(--surface);border:1px solid rgba(255,255,255,.06);transition:transform .25s,box-shadow .25s;position:relative}
+  .m-card:hover,.m-card:focus-visible{transform:scale(1.05) translateY(-3px);box-shadow:0 14px 34px rgba(0,0,0,.6);z-index:4;outline:none;border-color:rgba(255,255,255,.3)}
+  .m-card .thumb{aspect-ratio:2/3;background:#101018 center/cover no-repeat;display:flex;align-items:flex-end}
+  .music .m-card .thumb{aspect-ratio:1/1}
+  .m-card .lic{margin:6px;background:rgba(0,0,0,.75);font-size:9px;font-weight:700;padding:3px 6px;border-radius:5px;color:#8ecf8e}
+  .m-card .meta{padding:8px 10px 10px}
+  .m-card .t{font-size:12.5px;font-weight:700;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .m-card .s{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m-skel{flex:none;width:150px;aspect-ratio:2/3.3;border-radius:8px;background:linear-gradient(90deg,#15151c,#1d1d26,#15151c);background-size:200% 100%;animation:sk 1.2s infinite}
+  @keyframes sk{to{background-position:-200% 0}}
+  .m-msg{padding:6px 48px;color:var(--muted);font-size:13px}
+  .m-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:16px 48px 20px}
+  .m-grid .m-card,.m-grid .m-skel{width:auto}
+  .m-more{display:block;margin:6px auto 30px}
+  .m-overlay{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center}
+  .m-overlay.open{display:flex}
+  .m-box{width:min(1080px,94vw)}
+  .m-box iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000;display:block}
+  .music-mode .m-box iframe{aspect-ratio:auto;height:min(60vh,520px)}
+  .m-info{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.6}
+  .m-info a{color:#8ecf8e}
+  @media(prefers-reduced-motion:reduce){.m-skel{animation:none}.m-card{transition:none}}
+  @media(max-width:760px){
+    header{flex-wrap:wrap;row-gap:6px;background:rgba(11,11,15,.95)}
+    .nav-tabs{order:3;width:100%;overflow-x:auto;scrollbar-width:none}
+    .nav-tabs a{padding:6px 9px;font-size:13px}
+    #media-section,#map-section{padding-top:112px}
+    .hero{padding-top:130px;min-height:0}
+    .hero-content{padding-bottom:70px}
+    .m-head,.m-filters,.m-msg,.m-grid{padding-left:16px;padding-right:16px}
+    .m-search{margin-left:0;width:100%}
+    .m-card,.m-skel{width:124px}
+  }
+  /* ===== FILM DE LA SEMAINE ===== */
+  #m-featured{position:relative;margin:18px 48px 6px;border-radius:14px;overflow:hidden;display:flex;gap:28px;padding:26px;background:#14141b;border:1px solid rgba(255,255,255,.08);isolation:isolate}
+  #m-featured::before{content:"";position:absolute;inset:-40px;z-index:-1;background:var(--poster) center/cover;filter:blur(38px) brightness(.45) saturate(1.2);opacity:.9}
+  #m-featured::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(11,11,15,.55),rgba(11,11,15,.85) 60%)}
+  .fw-poster{flex:none;width:190px;aspect-ratio:2/3;border-radius:10px;background:#101018 center/cover;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+  .fw-body{max-width:680px;display:flex;flex-direction:column;justify-content:center}
+  .fw-body .hero-tag{margin-bottom:10px}
+  .fw-body h2{font-size:clamp(24px,3vw,36px);font-weight:900;line-height:1.08}
+  .fw-meta{color:#c9cdd4;font-size:13px;margin:8px 0 12px}
+  .fw-lic{color:#8ecf8e;font-weight:700}
+  .fw-body p{color:#dfe1e6;font-size:15px;line-height:1.6;margin-bottom:10px}
+  .fw-body .fw-why{color:#c9cdd4;font-size:14px}
+  .fw-why b{color:#fff;margin-right:6px}
+  .fw-body .btn{align-self:flex-start;margin-top:6px}
+
+  /* ===== CARTE DU MONDE ===== */
+  #map-section{display:none;padding:84px 0 40px;min-height:80vh}
+  .map-layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;padding:14px 48px 0;align-items:start}
+  #map-svg-wrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:#0b0b0f;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+  #map-svg-wrap svg{display:block;width:100%;height:auto;cursor:grab}
+  #map-svg-wrap svg:active{cursor:grabbing}
+  .graticule{fill:none;stroke:rgba(255,255,255,.05);stroke-width:.5;vector-effect:non-scaling-stroke}
+  path.country{stroke:#0b0b0f;stroke-width:.6;vector-effect:non-scaling-stroke;transition:fill-opacity .15s}
+  path.country.has{cursor:pointer}
+  path.country.has:hover{fill-opacity:.75;stroke:#fff;stroke-width:1}
+  path.country.sel{stroke:#fff;stroke-width:1.6;fill:#ff4d57}
+  #map-status{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;padding:24px;text-align:center}
+  #map-tip{position:absolute;display:none;pointer-events:none;background:rgba(11,11,15,.94);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:8px 12px;font-size:12.5px;min-width:140px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  #map-tip b{display:block;font-size:13.5px;margin-bottom:2px}
+  #map-tip span{color:var(--muted)}
+  .map-tools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+  .map-tools button{width:44px;height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(11,11,15,.85);color:#fff;font-size:18px;cursor:pointer}
+  .map-tools button:hover{background:var(--red);border-color:var(--red)}
+  #map-legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:12px 2px 0}
+  #map-legend i{width:160px;height:8px;border-radius:99px}
+  #map-legend .none{display:inline-flex;align-items:center;gap:6px;margin-left:10px}
+  #map-legend .none b{width:14px;height:8px;border-radius:3px;background:#1b1b24;border:1px solid #2a2a36}
+  .map-panel{background:var(--surface);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px;max-height:calc(100vh - 120px);overflow:auto;position:sticky;top:80px}
+  .map-panel h3{font-size:16px;font-weight:800;margin-bottom:10px}
+  .map-panel input{width:100%;background:rgba(0,0,0,.5);border:1px solid #333;border-radius:8px;padding:10px 12px;color:#fff;font-size:16px;font-family:inherit;margin-bottom:10px}
+  .map-row{display:grid;grid-template-columns:26px minmax(0,1fr) 70px 36px;align-items:center;gap:8px;width:100%;background:none;border:0;border-radius:8px;color:#e6e6ea;font:inherit;font-size:13px;padding:8px 6px;cursor:pointer;text-align:left}
+  .map-row:hover,.map-row:focus-visible{background:rgba(255,255,255,.06);outline:none}
+  .map-row .f{font-size:18px}
+  .map-row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .map-row .mbar{height:6px;background:#22222c;border-radius:99px;overflow:hidden}
+  .map-row .mbar i{display:block;height:100%;background:var(--red);border-radius:99px}
+  .map-row .c{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+  #map-c-title{font-size:22px;font-weight:900;margin:10px 0 2px}
+  #map-c-count{color:var(--muted);font-size:13px;margin-bottom:12px}
+  #map-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  #map-cards .card{width:100%}
+  #map-cards .card:hover{transform:scale(1.03)}
+  #map-cards .card-visual{height:84px}
+  #map-c-all{width:100%}
+  @media(max-width:980px){.map-layout{grid-template-columns:minmax(0,1fr)}.map-panel{position:static;max-height:none}}
+  @media(max-width:760px){
+    #m-featured{margin:14px 16px 4px;flex-direction:column;padding:18px;gap:16px}
+    .fw-poster{width:130px}
+    .map-layout{padding:10px 16px 0}
+  }
+
+  /* ===== PROGRAMME TV (maquette) ===== */
+  #guide-section{display:none;padding:84px 0 40px;min-height:80vh;--gch:190px}
+  .g-sample{margin:10px 48px 0;padding:10px 14px;border-radius:10px;border:1px solid rgba(227,160,8,.4);background:rgba(227,160,8,.1);color:#e3a008;font-size:13px;line-height:1.5}
+  .g-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:16px 48px 0}
+  .g-controls select{background:var(--surface);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;min-height:40px}
+  .g-sep{width:1px;height:26px;background:rgba(255,255,255,.12);margin:0 4px}
+  .g-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+  .g-jump{margin-left:auto;display:flex;gap:8px}
+  .g-title{display:flex;align-items:baseline;gap:12px;padding:24px 48px 10px}
+  .g-title h2{font-size:19px;font-weight:800}
+  .g-title span{font-size:12px;color:var(--muted)}
+  #g-picks{display:flex;gap:12px;overflow-x:auto;padding:4px 48px 8px;scroll-padding-inline:48px;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .g-pick{flex:none;width:230px;scroll-snap-align:start;text-align:left;background:linear-gradient(160deg,color-mix(in srgb,var(--gc) 22%,#16161d),#16161d 70%);border:1px solid rgba(255,255,255,.08);border-left:3px solid var(--gc);border-radius:10px;padding:12px 14px;color:#fff;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform .2s}
+  .g-pick:hover,.g-pick:focus-visible{transform:translateY(-3px);outline:none;border-color:rgba(255,255,255,.25)}
+  .g-pick b{font-size:15px;line-height:1.25}
+  .g-pick-top{display:flex;justify-content:space-between;align-items:center}
+  .g-pick-sub{font-size:12px;color:var(--muted)}
+  .g-tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--gc,#fff)}
+  .g-stars{color:#f5c518;font-weight:800;font-size:12px;white-space:nowrap}
+  #g-scroll{overflow-x:auto;margin:0 48px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:#101016}
+  #g-grid{position:relative;width:calc(var(--gch) + 24 * 240px)}
+  .g-row{display:flex;height:66px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .g-row.g-head{height:34px;position:relative}
+  .g-ch{position:sticky;left:0;z-index:3;flex:none;width:var(--gch);display:flex;align-items:center;gap:10px;padding:0 10px;background:#15151c;border:0;border-right:1px solid rgba(255,255,255,.08);color:#fff;font:inherit;text-align:left;cursor:pointer}
+  .g-ch:hover{background:#1f1f28}
+  .g-ch img{width:40px;height:28px;object-fit:contain;flex:none}
+  .g-ch .g-flag{width:40px;text-align:center;font-size:22px;flex:none}
+  .g-ch span{min-width:0;flex:1}
+  .g-ch b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .g-ch small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .g-ch i{font-style:normal;font-size:10px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;flex:none}
+  .g-ch:hover i{background:var(--red)}
+  .g-corner{cursor:default;font-size:12px;color:var(--muted);font-weight:700}
+  .g-corner:hover{background:#15151c}
+  .g-line{position:relative;flex:1}
+  .g-hour{position:absolute;top:0;height:34px;line-height:34px;padding-left:8px;font-size:12px;color:var(--muted);border-left:1px solid rgba(255,255,255,.08)}
+  .g-prog{position:absolute;top:5px;bottom:5px;margin-left:2px;overflow:hidden;text-align:left;background:#1b1b24;border:1px solid rgba(255,255,255,.06);border-left:3px solid var(--gc);border-radius:7px;padding:6px 9px;color:#fff;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:1px;transition:background .15s,opacity .15s}
+  .g-prog:hover,.g-prog:focus-visible{background:#262633;outline:none;z-index:2}
+  .g-prog.live{background:color-mix(in srgb,var(--gc) 20%,#1b1b24);border-color:rgba(255,255,255,.18);border-left-color:var(--gc)}
+  .g-prog.dim{opacity:.22}
+  .g-prog b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .g-time{font-size:10.5px;color:var(--muted)}
+  .g-time em{font-style:normal;color:#ff6b6b;font-weight:700;margin-left:4px}
+  .g-meta{font-size:10.5px;color:var(--muted);white-space:nowrap}
+  .g-nowline{position:absolute;top:6px;transform:translateX(-50%);z-index:2}
+  .g-nowline span{background:var(--red);color:#fff;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:999px}
+  .g-nowbar{position:absolute;top:30px;bottom:0;width:2px;background:var(--red);z-index:2;pointer-events:none;box-shadow:0 0 8px rgba(229,9,20,.7)}
+  .g-legend{padding:10px 48px 0;font-size:12px;color:var(--muted)}
+  .g-tmdb a{color:#01b4e4}
+  .g-source{margin:10px 48px 0;padding:10px 14px;border-radius:10px;border:1px solid rgba(63,185,80,.35);background:rgba(63,185,80,.08);color:#3fb950;font-size:13px}
+  .g-none{position:absolute;left:12px;top:22px;font-size:12px;color:var(--muted)}
+  .g-ch[disabled]{cursor:default;opacity:.75}
+  .g-d-sub{color:#c9cdd4;font-size:14px;margin-bottom:6px}
+  #g-detail{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.6);display:none;justify-content:flex-end}
+  #g-detail.open{display:flex}
+  .g-d-box{width:min(420px,100vw);height:100%;background:#14141b;border-left:1px solid rgba(255,255,255,.1);padding:22px;overflow:auto;box-shadow:-20px 0 50px rgba(0,0,0,.5)}
+  .g-d-box .close-btn{float:right}
+  #g-d-body h3{font-size:24px;font-weight:900;line-height:1.15;margin:8px 0 6px}
+  .g-d-meta{color:var(--muted);font-size:13px;margin-bottom:12px}
+  .g-d-note{margin-bottom:12px;font-size:13px}
+  .g-d-note .g-stars{font-size:16px}
+  .g-d-note span:last-child{color:var(--muted);font-size:12px;margin-left:6px}
+  #g-d-body p{color:#dfe1e6;line-height:1.6;margin-bottom:16px}
+  .g-d-later{color:#c9cdd4;font-size:14px;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.05)}
+  @media(prefers-reduced-motion:reduce){.g-pick{transition:none}}
+  @media(max-width:760px){
+    #guide-section{padding-top:112px;--gch:120px}
+    .g-sample,.g-controls,.g-title,.g-legend{padding-left:16px;padding-right:16px}
+    .g-sample,.g-source{margin:10px 16px 0;padding:10px 12px}
+    #g-picks{padding-left:16px;padding-right:16px;scroll-padding-inline:16px}
+    #g-scroll{margin:0 16px}
+    .g-jump{margin-left:0}
+    .g-ch img,.g-ch .g-flag{display:none}
+  }
+
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="big-logo">TV<span>FLIX</span></div>
+  <div class="bar"><i id="load-bar"></i></div>
+  <div id="load-msg">Connexion à l'API iptv-org…</div>
+</div>
+
+<header id="header">
+  <div class="logo" onclick="location.hash=''">TV<span>FLIX</span></div>
+  <nav class="nav-tabs" id="nav-tabs">
+    <a href="#/carte" data-tab="carte" class="active">Carte du monde</a>
+    <a href="#/tv" data-tab="tv">TV en direct</a>
+    <a href="#/programme" data-tab="programme">Programme TV</a>
+    <a href="#/films" data-tab="films">Films</a>
+    <a href="#/musique" data-tab="musique">Musique</a>
+  </nav>
+  <span class="src-badge" id="src-badge">API iptv-org · LIVE</span>
+  <span class="src-badge visitor" id="visitor-badge" style="display:none"></span>
+  <span class="src-badge" id="health-badge"></span>
+  <div class="header-right">
+    <div class="search-box">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="search" type="text" placeholder="Rechercher parmi toutes les chaînes…" autocomplete="off">
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-tag" id="hero-tag">En direct · via Internet</div>
+    <h1>Toute la télé<br>du <em>monde entier</em>, en direct.</h1>
+    <p>Chaînes de télévision diffusées publiquement sur Internet, agrégées depuis le catalogue open source iptv-org. Classées par pays et par catégorie.</p>
+    <div id="hero-stats">
+      <div><b id="stat-ch">…</b><small>chaînes</small></div>
+      <div><b id="stat-countries">…</b><small>pays</small></div>
+      <div><b id="stat-streams">…</b><small>flux</small></div>
+    </div>
+    <button class="btn btn-play" id="hero-play">▶&nbsp; Regarder</button>
+  </div>
+  <div class="hero-meta"><span class="hero-live"><span class="dot"></span><span id="hero-live-name">Chargement…</span></span></div>
+</section>
+
+<main>
+  <div id="rows"></div>
+
+  <div id="search-section" style="display:none" class="row">
+    <div class="row-head"><h2>🔎 Résultats de recherche</h2><span class="count" id="search-count"></span></div>
+    <div class="carousel-wrap"><div class="carousel" id="search-carousel"></div></div>
+  </div>
+
+  <!-- PAGE PAYS / CATÉGORIE : intégralité des chaînes -->
+  <div id="country-page">
+    <div class="page-head">
+      <button class="back-btn" id="back-home">← TV en direct</button>
+      <h2 id="cp-title">…</h2>
+      <span class="cp-count" id="cp-count"></span>
+    </div>
+    <div class="cp-filter"><input id="cp-filter" type="text" placeholder="Filtrer dans cette page…" autocomplete="off"></div>
+    <h3 class="cp-sec" id="cp-main-h" style="display:none">★ Chaînes principales</h3>
+    <div class="cp-grid cp-main" id="cp-main" style="display:none"></div>
+    <h3 class="cp-sec" id="cp-rest-h" style="display:none">Toutes les autres chaînes</h3>
+    <div class="cp-grid" id="cp-grid"></div>
+    <div class="cp-empty" id="cp-empty" style="display:none">Aucune chaîne ne correspond à ce filtre.</div>
+  </div>
+  <!-- ONGLET PROGRAMME TV (maquette) -->
+  <section id="guide-section">
+    <div class="m-head"><h1>Programme TV</h1><p>Ce qui passe maintenant et ce soir sur les chaînes principales. Cliquez un programme pour le détail, ou une chaîne pour la regarder.</p></div>
+    <div class="g-source" id="g-source" style="display:none"></div>
+    <div class="g-sample" id="g-sample"><b>Maquette.</b> Les programmes et les notes affichés sont des exemples inventés. Les vrais programmes viendront du guide iptv-org, et les notes de la base TMDB.</div>
+    <div class="g-controls">
+      <select id="g-country" aria-label="Pays"></select>
+      <span class="g-sep"></span>
+      <span id="g-days" class="m-filters" style="padding:0"></span>
+      <span class="g-sep"></span>
+      <span id="g-genres" class="m-filters" style="padding:0"></span>
+      <span class="g-jump"><button class="chip" id="g-now">Maintenant</button><button class="chip" id="g-tonight">Ce soir</button></span>
+    </div>
+    <div class="g-title"><h2>À ne pas manquer ce soir</h2><span>de 20 h 30 à 22 h, les mieux notés d'abord</span></div>
+    <div id="g-picks"></div>
+    <div class="m-msg" id="g-picks-empty" style="display:none">Rien dans ce genre ce soir sur ces chaînes.</div>
+    <div class="g-title"><h2>Grille des programmes</h2><span id="g-count"></span></div>
+    <div id="g-scroll"><div id="g-grid"></div></div>
+    <div class="g-legend">Faites défiler la grille horizontalement. La ligne rouge indique l'heure actuelle.</div>
+    <div class="g-legend g-tmdb" id="g-tmdb" style="display:none">Notes des films et séries : <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</div>
+  </section>
+
+  <!-- ONGLET CARTE DU MONDE -->
+  <section id="map-section">
+    <div class="m-head"><h1>Carte du monde</h1><p id="map-sub">Chargement…</p></div>
+    <div class="map-layout">
+      <div>
+        <div id="map-svg-wrap">
+          <div id="map-status">Chargement de la carte…</div>
+          <div id="map-tip"></div>
+          <div class="map-tools">
+            <button id="map-zin" title="Zoomer" aria-label="Zoomer">+</button>
+            <button id="map-zout" title="Dézoomer" aria-label="Dézoomer">−</button>
+            <button id="map-zreset" title="Vue d'ensemble" aria-label="Vue d'ensemble">⟲</button>
+          </div>
+        </div>
+        <div id="map-legend"></div>
+      </div>
+      <aside class="map-panel">
+        <div id="map-default">
+          <h3>Tous les pays</h3>
+          <input id="map-filter" type="search" placeholder="Chercher un pays…" autocomplete="off">
+          <div id="map-list"></div>
+        </div>
+        <div id="map-country" style="display:none">
+          <button class="back-btn" id="map-back">← Tous les pays</button>
+          <div id="map-c-title"></div>
+          <div id="map-c-count"></div>
+          <div id="map-cards"></div>
+          <button class="btn btn-play" id="map-c-all"></button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ONGLETS FILMS & MUSIQUE -->
+  <section id="media-section">
+    <div class="m-head"><h1 id="m-title"></h1><p id="m-intro"></p></div>
+    <div id="m-featured" style="display:none"></div>
+    <div class="m-filters" id="m-types"></div>
+    <div class="m-filters" id="m-genres"></div>
+    <div id="m-rows"></div>
+    <div id="m-page" style="display:none">
+      <div class="m-msg" id="m-page-count"></div>
+      <div class="m-grid" id="m-grid"></div>
+      <button class="back-btn m-more" id="m-more">Charger plus</button>
+    </div>
+  </section>
+</main>
+
+<div id="g-detail" role="dialog" aria-label="Détail du programme">
+  <div class="g-d-box"><button class="close-btn" id="g-close" title="Fermer (Échap)">✕</button><div id="g-d-body"></div></div>
+</div>
+
+<div class="m-overlay" id="m-overlay">
+  <div class="m-box">
+    <div class="player-top">
+      <div><h3 id="m-p-title"></h3><div class="t-cat" id="m-p-sub"></div></div>
+      <button class="close-btn" id="m-close" title="Fermer (Échap)">✕</button>
+    </div>
+    <iframe id="m-frame" allow="autoplay; fullscreen" allowfullscreen></iframe>
+    <div class="m-info" id="m-p-info"></div>
+  </div>
+</div>
+
+<div class="player-overlay" id="overlay">
+  <div class="player-box">
+    <div class="player-top">
+      <img id="p-logo" style="display:none" alt="">
+      <div>
+        <h3 id="p-name">Chaîne</h3>
+        <div class="t-cat" id="p-cat"></div>
+      </div>
+      <button class="close-btn" onclick="closePlayer()" title="Fermer (Échap)">✕</button>
+    </div>
+    <div class="p-warn" id="p-warn"></div>
+    <div class="video-shell" id="shell">
+      <video id="video" playsinline></video>
+      <button class="unmute-hint" id="unmute" style="display:none">🔇 Activer le son</button>
+      <div class="player-status" id="p-status"><div class="spinner"></div><div id="p-status-txt">Connexion au flux…</div></div>
+      <div class="controls">
+        <button class="ctl-btn" id="btn-play">⏸</button>
+        <button class="ctl-btn" id="btn-mute">🔊</button>
+        <input type="range" id="volume" min="0" max="1" step="0.05" value="0.8">
+        <span class="live-ind"><i></i>EN DIRECT</span>
+        <span id="stream-idx"></span>
+        <button class="ctl-btn" style="margin-left:auto" id="btn-fs">⛶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  TVFlix — prototype V1 (Étape 3 : health-check des flux · onglets Carte du monde, Films et Musique). Films et musique libres de droit : <a href="https://archive.org" target="_blank" rel="noopener">Internet Archive</a>, licence affichée sur chaque titre. Données et flux issus du projet open source <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org</a> (chaînes publiques).
+  Les chaînes appartiennent à leurs ayants droit. Légende : <b style="color:#3fb950">● OK</b> flux jouable · <b style="color:#58a6ff">● proxy</b> flux vivant mais CORS-bloqué (proxy requis en production) · <b style="color:#8a8f98">● HS</b> flux hors service.
+</footer>
+
+<script>
+/* ============================================================
+   TVFLIX V1 — catalogue réel via l'API iptv-org (GitHub Pages, CORS:*)
+   ÉTAPE 3 : health-check des flux (navigateur, concurrence limitée)
+     - up    : manifeste HLS (#EXTM3U) lu avec succès → flux jouable
+     - cors  : serveur joignable mais CORS bloque la lecture → proxy requis
+     - down  : injoignable / manifeste invalide
+============================================================ */
+const API = "https://iptv-org.github.io/api/";
+const MAX_PER_ROW = 24;
+
+let CATALOG = [];
+let rows = [];
+/* ---------- CHAÎNES OFFICIELLES (liste faite à la main) ----------
+   Grandes chaînes nationales de chaque pays, dans l'ordre d'affichage voulu.
+   Identifiants iptv-org (https://iptv-org.github.io). Une chaîne sans flux
+   actuellement disponible est simplement ignorée. Pour ajouter un pays :
+   une ligne « XX:[...] » avec les identifiants dans l'ordre souhaité. */
+const OFFICIAL = {
+  FR:["TF1.fr", "France2.fr", "France3.fr", "CanalPlus.fr", "France5.fr", "M6.fr", "arte.fr", "C8.fr", "W9.fr", "TMC.fr", "TFX.fr", "NRJ12.fr", "LCP.fr", "France4.fr", "BFMTV.fr", "CNews.fr", "LCI.fr", "Franceinfo.fr", "France24.fr", "TV5MondeFranceBelgiumSwitzerlandMonaco.fr"],
+  BE:["LaUne.be", "Tipik.be", "LaTrois.be", "RTLTVI.be", "RTLClub.be", "RTLPlug.be", "LN24.be", "VRT1.be", "VRTCanvas.be", "VTM.be"],
+  CH:["RTS1.ch", "RTS2.ch", "SRF1.ch", "SRFzwei.ch", "RSILa1.ch", "LemanBleu.ch"],
+  CA:["IciRadioCanadaTele.ca", "IciRDI.ca", "TVA.ca", "Noovo.ca", "TeleQuebec.ca", "CBCTelevision.ca", "CTV.ca", "GlobalTelevisionNetwork.ca", "CBCNewsNetwork.ca", "CPACEnglish.ca"],
+  US:["ABC.us", "CBS.us", "NBC.us", "Fox.us", "PBS.us", "CNN.us", "FoxNewsChannel.us", "MSNBC.us", "CNBC.us", "ABCNewsLive.us", "NBCNewsNOW.us"],
+  UK:["BBCOne.uk", "BBCTwo.uk", "ITV1.uk", "Channel4.uk", "Channel5.uk", "BBCNews.uk", "SkyNews.uk", "GBNews.uk", "BBCFour.uk", "ITV2.uk"],
+  DE:["DasErste.de", "ZDF.de", "RTL.de", "SAT1.de", "ProSieben.de", "VOX.de", "kabeleins.de", "3sat.de", "ARDalpha.de", "phoenix.de", "tagesschau24.de", "ZDFinfo.de", "ZDFneo.de", "ntv.de", "WELT.de"],
+  IT:["Rai1.it", "Rai2.it", "Rai3.it", "Rete4.it", "Canale5.it", "Italia1.it", "LA7.it", "TV8.it", "Nove.it", "RaiNews24.it", "SkyTG24.it"],
+  ES:["La1.es", "La2.es", "Antena3.es", "Cuatro.es", "Telecinco.es", "LaSexta.es", "24Horas.es", "Telemadrid.es", "TV3.es", "CanalSur.es"],
+  PT:["RTP1.pt", "RTP2.pt", "SIC.pt", "TVI.pt", "RTPNoticias.pt", "CNNPortugal.pt", "SICNoticias.pt"],
+  NL:["NPO1.nl", "NPO2.nl", "NPO3.nl", "RTL4.nl", "RTL5.nl", "SBS6.nl"],
+  JP:["NHKGeneralTV.jp", "NipponTV.jp", "TBSTV.jp", "FujiTV.jp", "TVAsahi.jp", "TVTokyo.jp", "NHKWorldJapan.jp"],
+  BR:["Record.br", "Band.br", "RedeTV.br", "TVCultura.br", "GloboNews.br", "CNNBrasil.br"],
+  MX:["LasEstrellas.mx", "Canal5.mx", "AztecaUno.mx", "Azteca7.mx", "CanalOnce.mx", "MilenioTelevision.mx"],
+  MA:["AlAoula.ma", "2M.ma", "Arryadia.ma", "AlMaghribia.ma"],
+  DZ:["TV2.dz", "TV1.dz", "TV3.dz", "EchoroukTV.dz", "EnnaharTV.dz"],
+  IN:["DDNational.in", "DDNews.in", "AajTak.in", "NDTV24x7.in", "IndiaToday.in", "ABPNews.in"],
+  AR:["Telefe.ar", "ElTrece.ar", "AmericaTV.ar", "TN.ar", "C5N.ar"],
+  KR:["HLKADTV.kr", "HLSADTV.kr", "SBS.kr", "YTN.kr", "ArirangTV.kr"],
+  TR:["TRT1.tr", "ATV.tr", "ShowTV.tr", "StarTV.tr", "KanalD.tr", "Fox.tr", "TV8.tr", "TRTHaber.tr"]
+};
+const OFFICIAL_RANK = new Map(Object.values(OFFICIAL).flatMap(ids => ids.map((id, i) => [id, i])));
+const officialRank = ch => OFFICIAL_RANK.has(ch.id) ? OFFICIAL_RANK.get(ch.id) : 999;
+let hls = null, currentCh = null, streamIdx = 0;
+let VISITOR_CC = null;
+const video = document.getElementById("video");
+const statusBox = document.getElementById("p-status");
+const statusTxt = document.getElementById("p-status-txt");
+
+const CAT_LABELS = { news:"Infos", sports:"Sport", music:"Musique", kids:"Jeunesse",
+  movies:"Cinéma", series:"Séries", general:"Généraliste", entertainment:"Divertissement",
+  documentary:"Documentaires", culture:"Culture", business:"Économie", lifestyle:"Lifestyle",
+  family:"Famille", religious:"Religion", science:"Science", travel:"Voyage",
+  weather:"Météo", cooking:"Cuisine", education:"Éducation", legislative:"Politique",
+  outdoor:"Plein air", shop:"Shopping", auto:"Auto", classic:"Classiques" };
+
+function setProgress(pct, msg){
+  document.getElementById("load-bar").style.width = pct + "%";
+  if (msg) document.getElementById("load-msg").textContent = msg;
+}
+async function fetchJSON(name){
+  const r = await fetch(API + name);
+  if (!r.ok) throw new Error(name + " HTTP " + r.status);
+  return r.json();
+}
+async function fetchVisitorCountry(){
+  try{
+    const r = await fetch("https://ipwho.is/");
+    const j = await r.json();
+    if (j && j.country_code) return j.country_code;
+  }catch(_){}
+  try{
+    const r = await fetch("https://get.geojs.io/v1/ip/country.json");
+    const j = await r.json();
+    if (j && j.country_code) return j.country_code;
+  }catch(_){}
+  return null;
+}
+
+const qNum = q => parseInt(q) || 0;
+const flagOf = cc => cc ? String.fromCodePoint(...[...cc.toUpperCase()].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : "🌍";
+
+let NAME_OF = new Map();
+const ROW_SRC = {};
+const ROW_TITLE = {};
+
+async function boot(){
+  try{
+    const ccPromise = fetchVisitorCountry();
+
+    setProgress(10,"Téléchargement des chaînes…");
+    const channels = await fetchJSON("channels.json");
+    setProgress(40,"Téléchargement des flux…");
+    const streams  = await fetchJSON("streams.json");
+    setProgress(70,"Téléchargement des logos & pays…");
+    const [logos, countries] = await Promise.all([fetchJSON("logos.json"), fetchJSON("countries.json")]);
+    setProgress(85,"Détection de votre pays…");
+    VISITOR_CC = await ccPromise;
+
+    const logoMap = new Map();
+    for (const l of logos) if (!logoMap.has(l.channel)) logoMap.set(l.channel, l.url);
+    NAME_OF = new Map(countries.map(c => [c.code, c.name]));
+
+    const byChannel = new Map();
+    for (const s of streams){
+      if (!s.channel || !/^https:/i.test(s.url)) continue;
+      const geo = /geo/i.test([].concat(s.labels || s.label || []).join(" "));
+      if (!byChannel.has(s.channel)) byChannel.set(s.channel, []);
+      byChannel.get(s.channel).push({ url:s.url, quality:s.quality, geo });
+    }
+    for (const list of byChannel.values())
+      list.sort((a,b) => (a.geo - b.geo) || (qNum(b.quality) - qNum(a.quality)));
+
+    CATALOG = channels
+      .filter(c => !c.is_nsfw && !c.closed && byChannel.has(c.id))
+      .map(c => {
+        const list = byChannel.get(c.id);
+        return {
+          id:c.id, name:c.name, country:c.country || "", categories:c.categories || [],
+          flag:flagOf(c.country), countryName:NAME_OF.get(c.country) || c.country || "International",
+          logo:logoMap.get(c.id) || null,
+          streams:list.slice(0,3).map(s => s.url),
+          quality:list[0].quality || "HD",
+          geo:list[0].geo
+        };
+      });
+
+    const nbCountries = new Set(CATALOG.map(c => c.country)).size;
+    document.getElementById("stat-ch").textContent = CATALOG.length.toLocaleString("fr-FR");
+    document.getElementById("stat-countries").textContent = nbCountries;
+    document.getElementById("stat-streams").textContent = streams.length.toLocaleString("fr-FR");
+
+    if (VISITOR_CC){
+      const vb = document.getElementById("visitor-badge");
+      vb.style.display = "inline-block";
+      vb.textContent = "📍 Vous êtes en " + (NAME_OF.get(VISITOR_CC) || VISITOR_CC);
+    }
+
+    const popRankList = (a,b) => officialRank(a) - officialRank(b) || popRank(a) - popRank(b) || a.name.localeCompare(b.name);
+    const byCat = cat => CATALOG.filter(c => c.categories.includes(cat));
+    const byCC  = cc  => CATALOG.filter(c => c.country === cc);
+    const popScore = c => c.streams.length * 10 + (c.categories.includes("news") ? 3 : 0);
+    const POP_FIRST = ["NHK World","France 24","franceinfo","France 2","France 3","France 4","France 5","BFM","CNEWS","LCI","Arte","TV5Monde","Euronews"];
+    const popRank = c => { const i = POP_FIRST.findIndex(n => c.name.toLowerCase().includes(n.toLowerCase())); return i === -1 ? 999 : i; };
+
+    const mkRow = (key, title, full, sorter) => {
+      ROW_SRC[key] = sorter ? full.slice().sort(sorter) : full;
+      ROW_TITLE[key] = title;
+      return { key, title, channels: ROW_SRC[key].slice(0, MAX_PER_ROW), total: full.length };
+    };
+
+    const fullPopular = [...byCC("FR"),...byCC("US"),...byCC("GB"),...byCC("DE")].sort((a,b)=>popScore(b)-popScore(a));
+    const asiaList = CATALOG.filter(c=>["KR","IN","TH","CN","TW","ID"].includes(c.country))
+      .sort((a,b)=>a.country.localeCompare(b.country) || a.name.localeCompare(b.name));
+    const cineList = [...byCat("movies"),...byCat("series")].sort((a,b)=>a.name.localeCompare(b.name));
+
+    rows = [
+      mkRow("pop","🔥 Chaînes populaires", fullPopular),
+      mkRow("c:FR","🇫🇷 France", byCC("FR"), popRankList),
+      mkRow("c:US","🇺🇸 États-Unis", byCC("US"), popRankList),
+      mkRow("c:UK","🇬🇧 Royaume-Uni", byCC("UK"), popRankList),
+      mkRow("c:DE","🇩🇪 Allemagne", byCC("DE"), popRankList),
+      mkRow("c:IT+ES","🇮🇹🇪🇸 Italie, Espagne & plus", [...byCC("IT"),...byCC("ES")].sort((a,b)=>a.country.localeCompare(b.country)||a.name.localeCompare(b.name))),
+      mkRow("c:JP","🇯🇵 Japon", byCC("JP"), popRankList),
+      mkRow("r:asia","🌏 Asie (hors Japon)", asiaList),
+      mkRow("t:news","📰 Infos en continu", byCat("news"), (a,b)=>a.name.localeCompare(b.name)),
+      mkRow("t:sports","⚽ Sport", byCat("sports"), (a,b)=>a.name.localeCompare(b.name)),
+      mkRow("t:music","🎵 Musique", byCat("music"), (a,b)=>a.name.localeCompare(b.name)),
+      mkRow("t:kids","🧸 Jeunesse", byCat("kids"), (a,b)=>a.name.localeCompare(b.name)),
+      mkRow("t:movies+series","🎬 Cinéma & Séries", cineList),
+    ].filter(r => r.channels.length);
+
+    setProgress(100,"Catalogue prêt !");
+    renderRows();
+    const heroCh = byCC("FR").find(c=>c.categories.includes("news")) || rows[0]?.channels[0];
+    if (heroCh){
+      window.__heroCh = heroCh;
+      document.getElementById("hero-live-name").textContent = heroCh.flag + " " + heroCh.name + " · Diffusion en cours";
+      document.getElementById("hero-play").onclick = () => openPlayer(heroCh);
+    }
+    finishLoad();
+    route();
+
+    /* Étape 3 : lancer le health-check des chaînes affichées à l'accueil
+       (la rangée "Populaires" est testée en priorité) */
+    const visible = [...new Set(rows.flatMap(r => r.channels))];
+    runHealthChecks(visible, false);
+  }catch(err){
+    console.error(err);
+    document.getElementById("load-msg").textContent = "⚠️ Impossible de joindre l'API iptv-org (" + err.message + ").";
+    document.querySelector(".bar").style.display = "none";
+    document.getElementById("src-badge").textContent = "MODE HORS-LIGNE";
+    document.getElementById("src-badge").classList.add("demo");
+    document.getElementById("load-msg").innerHTML += "<br><small>Rechargez la page avec une connexion Internet active.</small>";
+  }
+}
+function finishLoad(){
+  const l = document.getElementById("loader");
+  l.style.opacity = "0";
+  setTimeout(()=> l.remove(), 450);
+}
+
+/* ============================================================
+   ÉTAPE 3 — HEALTH-CHECK DES FLUX
+   File d'attente + concurrence limitée, test du manifeste HLS.
+   up = #EXTM3U lu · cors = joignable mais CORS · down = HS
+============================================================ */
+const HEALTH = new Map();                 // chId → "checking" | "up" | "cors" | "down"
+const healthQueue = [];
+const healthQueued = new Set();
+const healthCounts = { up:0, cors:0, down:0 };
+let healthRunning = false;
+const healthChip = document.getElementById("health-badge");
+
+function updateHealthChip(){
+  if (!healthQueued.size) return;
+  const done = healthCounts.up + healthCounts.cors + healthCounts.down;
+  healthChip.style.display = "inline-block";
+  healthChip.textContent = `🩺 ${healthCounts.up}✓ ${healthCounts.cors}⇄ ${healthCounts.down}✗ · ${done}/${healthQueued.size}`;
+}
+function healthBadgeHTML(ch){
+  const s = HEALTH.get(ch.id);
+  if (!s || s === "checking") return s === "checking" ? `<span class="h-badge check">⟳ test…</span>` : "";
+  if (s === "up")   return `<span class="h-badge up">● OK</span>`;
+  if (s === "cors") return `<span class="h-badge cors">● proxy</span>`;
+  return `<span class="h-badge down">● HS</span>`;
+}
+function refreshHealth(ch){
+  document.querySelectorAll(`.card[data-id="${ch.id}"]`).forEach(el => {
+    const old = el.querySelector(".h-badge");
+    if (old) old.remove();
+    el.querySelector(".card-visual").insertAdjacentHTML("beforeend", healthBadgeHTML(ch));
+  });
+}
+/* Teste une URL : lecture CORS du manifeste, sinon test "opaque" (no-cors)
+   pour distinguer serveur joignable (→ cors) de serveur mort (→ down). */
+async function probe(url, timeoutMs = 8000){
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try{
+    const r = await fetch(url, { signal: ctrl.signal, redirect: "follow" });
+    if (!r.ok) return "down";
+    const txt = await r.text();
+    return txt.trimStart().startsWith("#EXTM3U") ? "up" : "down";
+  }catch(_){
+    const ctrl2 = new AbortController();
+    const t2 = setTimeout(() => ctrl2.abort(), timeoutMs);
+    try{
+      await fetch(url, { mode: "no-cors", signal: ctrl2.signal });
+      return "cors";
+    }catch(__){ return "down"; }
+    finally{ clearTimeout(t2); }
+  }
+  finally{ clearTimeout(timer); }
+}
+async function healthPump(){
+  if (healthRunning) return;
+  healthRunning = true;
+  while (healthQueue.length){
+    const ch = healthQueue.shift();
+    if (HEALTH.has(ch.id)) continue;
+    HEALTH.set(ch.id, "checking");
+    refreshHealth(ch); updateHealthChip();
+    let status = "down";
+    for (const url of ch.streams){
+      status = await probe(url);
+      if (status !== "down") break;   // le premier flux qui répond gagne
+    }
+    HEALTH.set(ch.id, status);
+    healthCounts[status] = (healthCounts[status] || 0) + 1;
+    refreshHealth(ch); updateHealthChip();
+  }
+  healthRunning = false;
+}
+function runHealthChecks(channels, front = false){
+  const list = channels.filter(c => !HEALTH.has(c.id) && !healthQueued.has(c.id));
+  for (const c of list){
+    healthQueued.add(c.id);
+    front ? healthQueue.unshift(c) : healthQueue.push(c);
+  }
+  updateHealthChip();
+  healthPump();
+}
+
+/* ---------- Rendu des cartes ---------- */
+function geoBadgeHTML(ch){
+  if (!ch.geo) return "";
+  if (!VISITOR_CC) return `<span class="geo-badge">⚠ géo-bloqué possible</span>`;
+  if (VISITOR_CC === ch.country)
+    return `<span class="geo-badge ok">✅ Disponible chez vous</span>`;
+  return `<span class="geo-badge blocked">🔒 Réservé ${ch.flag}</span>`;
+}
+function cardHTML(ch, ci){
+  const bg = `background:linear-gradient(135deg,#2a2a36,#101018)`;
+  const visual = ch.logo
+    ? `<img src="${ch.logo}" loading="lazy" alt="${ch.name}" onerror="this.outerHTML='<div class=\\'fallback\\'><span class=\\'flag\\'>${ch.flag}</span><span class=\\'ch-name\\'>${ch.name.replace(/"/g,"&quot;")}</span></div>'">`
+    : `<div class="fallback"><span class="flag">${ch.flag}</span><span class="ch-name">${ch.name}</span></div>`;
+  return `
+  <div class="card" data-id="${ch.id}" data-ci="${ci}" data-search="${(ch.name+" "+ch.countryName+" "+ch.categories.join(" ")).toLowerCase()}">
+    <div class="card-visual" style="${ch.logo ? "background:#0d0d13" : bg}">
+      ${visual}
+      <span class="live-badge"><i></i>EN DIRECT</span>
+      <span class="q-badge">${ch.quality}</span>
+      ${geoBadgeHTML(ch)}
+      ${healthBadgeHTML(ch)}
+    </div>
+    <div class="card-info">
+      <span class="country-link" data-cc="${ch.country}" title="Voir toutes les chaînes de ${ch.countryName}">${ch.flag} ${ch.countryName}</span>
+      <span class="play-ic">▶</span>
+    </div>
+  </div>`;
+}
+function bindCardEvents(container, list){
+  container.querySelectorAll(".card").forEach(c => c.addEventListener("click", () => openPlayer(list[c.dataset.ci])));
+  container.querySelectorAll(".country-link").forEach(el => el.addEventListener("click", e => {
+    e.stopPropagation();
+    if (el.dataset.cc) location.hash = "#/p/c:" + el.dataset.cc;
+  }));
+}
+
+function renderRows(){
+  document.getElementById("rows").innerHTML = rows.map(row => {
+    const count = row.total > row.channels.length
+      ? `${row.channels.length} / ${row.total} chaînes`
+      : `${row.total} chaînes`;
+    return `
+    <div class="row">
+      <div class="row-head">
+        <h2>${row.title}</h2>
+        <span class="count">${count}</span>
+        <span class="see-all" data-key="${row.key}">Tout voir ›</span>
+      </div>
+      <div class="carousel-wrap">
+        <button class="arrow left" data-dir="-1" data-ri="${row.key}">❮</button>
+        <div class="carousel">${row.channels.map((ch,ci)=>cardHTML(ch,ci)).join("")}</div>
+        <button class="arrow right" data-dir="1" data-ri="${row.key}">❯</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  document.querySelectorAll(".arrow").forEach(b => b.addEventListener("click", () => {
+    const car = b.parentElement.querySelector(".carousel");
+    car.scrollBy({ left: (+b.dataset.dir) * car.clientWidth * 0.8, behavior:"smooth" });
+  }));
+  document.querySelectorAll(".see-all").forEach(s => s.addEventListener("click", () => {
+    location.hash = "#/p/" + s.dataset.key;
+  }));
+  rows.forEach(row => {
+    const car = document.querySelector(`.carousel-wrap [data-ri="${row.key}"]`).parentElement.querySelector(".carousel");
+    bindCardEvents(car, row.channels);
+  });
+}
+
+/* ---------- Pages pays / catégorie ---------- */
+let PAGE_LIST = [];
+function pageTitleAndList(key){
+  if (ROW_SRC[key]) return { title: ROW_TITLE[key], list: ROW_SRC[key] };
+  if (key.startsWith("c:")){
+    const ccs = key.slice(2).split("+");
+    const list = CATALOG.filter(c => ccs.includes(c.country))
+      .sort((a,b)=>a.country.localeCompare(b.country) || officialRank(a) - officialRank(b) || a.name.localeCompare(b.name));
+    const title = ccs.map(cc => flagOf(cc) + " " + (NAME_OF.get(cc) || cc)).join(" & ");
+    return { title, list };
+  }
+  if (key.startsWith("t:")){
+    const cats = key.slice(2).split("+");
+    const list = CATALOG.filter(c => cats.some(t => c.categories.includes(t)))
+      .sort((a,b)=>a.name.localeCompare(b.name));
+    return { title: cats.map(t => CAT_LABELS[t] || t).join(" & "), list };
+  }
+  return null;
+}
+function renderPageGrid(list){
+  // Chaînes officielles dans une rangée « Chaînes principales », puis toutes les autres.
+  const main = list.filter(ch => officialRank(ch) < 999), rest = list.filter(ch => officialRank(ch) === 999);
+  const show = (id, l) => { const el = document.getElementById(id); el.innerHTML = l.map((ch,ci)=>cardHTML(ch,ci)).join(""); bindCardEvents(el, l); };
+  const split = main.length > 0;
+  document.getElementById("cp-main-h").style.display = split ? "" : "none";
+  document.getElementById("cp-rest-h").style.display = split && rest.length ? "" : "none";
+  document.getElementById("cp-main").style.display = split ? "" : "none";
+  show("cp-main", split ? main : []);
+  show("cp-grid", split ? rest : list);
+  document.getElementById("cp-empty").style.display = list.length ? "none" : "block";
+}
+function renderPage(key){
+  const res = pageTitleAndList(key);
+  if (!res || !res.list.length){ location.hash = "#/tv"; return; }
+  document.getElementById("rows").style.display = "none";
+  document.getElementById("search-section").style.display = "none";
+  document.getElementById("country-page").style.display = "block";
+  document.getElementById("cp-title").textContent = res.title;
+  document.getElementById("cp-count").textContent = res.list.length.toLocaleString("fr-FR") + " chaînes";
+  document.getElementById("cp-filter").value = "";
+  PAGE_LIST = res.list;
+  renderPageGrid(res.list);
+  window.scrollTo({ top: 0 });
+  /* Étape 3 : vérifier en priorité les chaînes de la page ouverte */
+  runHealthChecks(res.list, true);
+}
+function showHome(){
+  document.getElementById("country-page").style.display = "none";
+  document.getElementById("rows").style.display = "";
+}
+function route(){
+  const h = decodeURIComponent(location.hash);
+  if (window.guideRoute && window.guideRoute(h)) return;   // onglet Programme TV
+  if (window.mapRoute && window.mapRoute(h)) return;       // onglet Carte du monde
+  if (window.mediaRoute && window.mediaRoute(h)) return;   // onglets Films / Musique
+  if (h.startsWith("#/p/") && h.slice(4)) renderPage(h.slice(4));
+  else showHome();
+}
+window.addEventListener("hashchange", route);
+document.getElementById("back-home").addEventListener("click", () => { location.hash = "#/tv"; });
+document.getElementById("cp-filter").addEventListener("input", e => {
+  const q = e.target.value.trim().toLowerCase();
+  renderPageGrid(q ? PAGE_LIST.filter(c => c.name.toLowerCase().includes(q)) : PAGE_LIST);
+});
+
+/* ---------- Recherche globale ---------- */
+const searchSection = document.getElementById("search-section");
+document.getElementById("search").addEventListener("input", e => {
+  const q = e.target.value.trim().toLowerCase();
+  if (q.length < 2){ searchSection.style.display = "none"; return; }
+  const matches = CATALOG.filter(c => c.name.toLowerCase().includes(q)).slice(0, 48);
+  document.getElementById("search-count").textContent = matches.length + " sur " + CATALOG.length.toLocaleString("fr-FR");
+  const car = document.getElementById("search-carousel");
+  car.innerHTML = matches.map((ch,ci) => cardHTML(ch,ci)).join("");
+  bindCardEvents(car, matches);
+  searchSection.style.display = "block";
+  searchSection.scrollIntoView({ behavior:"smooth", block:"center" });
+});
+
+/* ---------- Lecteur avec bascule automatique de flux ---------- */
+function openPlayer(ch){
+  currentCh = ch; streamIdx = 0;
+  document.getElementById("p-name").textContent = ch.name;
+  document.getElementById("p-cat").textContent = ch.cat || `${ch.categories.slice(0,3).join(" · ") || "Généraliste"} · ${ch.countryName}`;
+  const pLogo = document.getElementById("p-logo");
+  if (ch.logo){ pLogo.src = ch.logo; pLogo.style.display = "block"; } else pLogo.style.display = "none";
+
+  const pw = document.getElementById("p-warn");
+  pw.className = "p-warn";
+  if (ch.geo && VISITOR_CC && VISITOR_CC !== ch.country){
+    pw.classList.add("blocked");
+    pw.style.display = "block";
+    pw.textContent = `🔒 Ce flux est géo-bloqué : réservé à ${ch.countryName}. La lecture échouera probablement depuis votre pays.`;
+  } else if (ch.geo){
+    pw.classList.add("ok");
+    pw.style.display = "block";
+    pw.textContent = `✅ Bonne nouvelle : ce flux géo-bloqué est disponible depuis votre pays${VISITOR_CC ? " (" + VISITOR_CC + ")" : ""}.`;
+  } else {
+    pw.style.display = "none";
+  }
+
+  document.getElementById("overlay").classList.add("open");
+  document.body.style.overflow = "hidden";
+  loadCurrent();
+}
+function loadCurrent(){
+  const url = currentCh.streams[streamIdx];
+  document.getElementById("stream-idx").textContent =
+    currentCh.streams.length > 1 ? `Flux ${streamIdx+1}/${currentCh.streams.length}` : "";
+  statusBox.style.display = "flex";
+  statusTxt.innerHTML = `<div class="spinner"></div>Connexion au flux…`;
+  destroyHls();
+  video.muted = true; video.volume = +document.getElementById("volume").value;
+  document.getElementById("btn-mute").textContent = "🔇";
+  document.getElementById("unmute").style.display = "inline-flex";
+
+  if (window.Hls && Hls.isSupported()){
+    hls = new Hls({ enableWorker:true, manifestLoadPolicy:{ default:{ maxTimeToFirstByte:8000, maxLoadTimeMs:12000, errorRetry:{ maxNumRetry:1 } } } });
+    hls.loadSource(url);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => { statusBox.style.display="none"; video.play().catch(()=>{ statusBox.style.display="flex"; statusTxt.innerHTML="Appuyez sur ▶ pour démarrer"; }); });
+    hls.on(Hls.Events.ERROR, (_e, data) => { if (data.fatal) nextStream(data); });
+  } else if (video.canPlayType("application/vnd.apple.mpegurl")){
+    video.src = url;
+    video.addEventListener("loadedmetadata", () => { statusBox.style.display="none"; video.play().catch(()=>{}); }, { once:true });
+    video.addEventListener("error", () => nextStream({ details:"native error" }), { once:true });
+  } else {
+    statusTxt.innerHTML = "❌ Lecture HLS non supportée par ce navigateur.";
+  }
+}
+function nextStream(err){
+  if (streamIdx < currentCh.streams.length - 1){
+    streamIdx++;
+    statusTxt.innerHTML = `<div class="spinner"></div>Flux indisponible, essai du flux ${streamIdx+1}…`;
+    setTimeout(loadCurrent, 600);
+  } else {
+    destroyHls();
+    const geoHint = (currentCh.geo && VISITOR_CC && VISITOR_CC !== currentCh.country)
+      ? `<small>⚠️ Cette chaîne est de plus géo-bloquée (réservée à ${currentCh.countryName}) — aucun proxy n'est utilisé.</small><br>` : "";
+    statusTxt.innerHTML = `❌ Tous les flux de cette chaîne sont indisponibles depuis le navigateur.<br>${geoHint}
+      <small>Cause la plus fréquente : blocage CORS ou flux expiré.<br>
+      En production, le <code>proxy serveur</code> du plan Phase 1 résout la majorité de ces cas.</small>`;
+  }
+}
+function destroyHls(){ if (hls){ hls.destroy(); hls = null; } video.removeAttribute("src"); video.load(); }
+function closePlayer(){ destroyHls(); document.getElementById("overlay").classList.remove("open"); document.body.style.overflow = ""; }
+document.getElementById("overlay").addEventListener("click", e => { if (e.target === e.currentTarget) closePlayer(); });
+
+/* ---------- Contrôles ---------- */
+const playBtn = document.getElementById("btn-play"), muteBtn = document.getElementById("btn-mute");
+playBtn.addEventListener("click", () => video.paused ? video.play() : video.pause());
+video.addEventListener("play", () => playBtn.textContent = "⏸");
+video.addEventListener("pause", () => playBtn.textContent = "▶");
+function toggleMute(){
+  video.muted = !video.muted;
+  muteBtn.textContent = video.muted ? "🔇" : "🔊";
+  document.getElementById("unmute").style.display = video.muted ? "inline-flex" : "none";
+}
+muteBtn.addEventListener("click", toggleMute);
+document.getElementById("unmute").addEventListener("click", toggleMute);
+document.getElementById("volume").addEventListener("input", e => { video.volume = +e.target.value; if (video.muted) toggleMute(); });
+document.getElementById("btn-fs").addEventListener("click", () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.getElementById("shell").requestFullscreen().catch(()=>{});
+});
+document.addEventListener("keydown", e => {
+  if (!document.getElementById("overlay").classList.contains("open")) return;
+  if (e.key === "Escape") closePlayer();
+  else if (e.key === " "){ e.preventDefault(); playBtn.click(); }
+  else if (e.key.toLowerCase() === "m") toggleMute();
+  else if (e.key.toLowerCase() === "f") document.getElementById("btn-fs").click();
+});
+window.addEventListener("scroll", () => document.getElementById("header").classList.toggle("scrolled", window.scrollY > 40));
+
+boot();
+</script>
+<script>
+/* ============================================================
+   TVFLIX — Onglets FILMS et MUSIQUE libres de droit
+   Source : Internet Archive (archive.org), API advancedsearch (CORS ouvert).
+   Seuls les contenus portant une licence Creative Commons ou
+   « domaine public » déclarée sont listés. Lecture via le lecteur
+   intégré d'archive.org (iframe /embed/), donc aucun flux à héberger.
+   ============================================================ */
+(() => {   // IIFE : isole ces fonctions de celles de l'onglet TV (même noms)
+const IA = "https://archive.org/advancedsearch.php";
+const LIC = "(licenseurl:*creativecommons* OR licenseurl:*publicdomain*)";
+const ADULT = "-subject:(nudity OR nude OR sexploitation OR erotic OR erotica OR adult OR porn OR xxx)";
+const ROW_SIZE = 24, PAGE_SIZE = 48;
+
+const MEDIA = {
+  films: {
+    title: "Films libres de droit",
+    intro: "Longs métrages, courts, films muets, animation et documentaires du domaine public ou sous licence Creative Commons, lus depuis Internet Archive.",
+    music: false,
+    base: `mediatype:movies AND ${LIC} AND ${ADULT}`,
+    types: [
+      { k:"tous",   l:"Tous",            q:"(collection:feature_films OR collection:short_films OR collection:silent_films OR collection:animationandcartoons OR collection:prelinger)" },
+      { k:"longs",  l:"Longs métrages",  q:"collection:feature_films" },
+      { k:"courts", l:"Courts métrages", q:"collection:short_films" },
+      { k:"muets",  l:"Films muets",     q:"collection:silent_films" },
+      { k:"anim",   l:"Animation",       q:"collection:animationandcartoons" },
+      { k:"docs",   l:"Documentaires",   q:"(collection:prelinger OR (subject:documentary AND (collection:feature_films OR collection:short_films)))" }
+    ],
+    genres: [
+      { k:"top",      l:"Les plus regardés", q:"" },
+      { k:"noir",     l:"Film noir",         q:'(collection:Film_Noir OR subject:"film noir" OR subject:noir)' },
+      { k:"policier", l:"Policier & thriller", q:"subject:(crime OR mystery OR thriller OR detective)" },
+      { k:"horreur",  l:"Horreur & SF",      q:'(collection:SciFi_Horror OR subject:(horror OR "science fiction" OR sci-fi))' },
+      { k:"comedie",  l:"Comédie",           q:"(collection:Comedy_Films OR subject:comedy)" },
+      { k:"western",  l:"Western",           q:"subject:western" },
+      { k:"drame",    l:"Drame",             q:"subject:drama" },
+      { k:"aventure", l:"Aventure & action", q:"subject:(adventure OR action)" },
+      { k:"guerre",   l:"Guerre",            q:"subject:war" },
+      { k:"romance",  l:"Romance",           q:"subject:(romance OR romantic)" }
+    ]
+  },
+  musique: {
+    title: "Musique libre de droit",
+    intro: "Albums de netlabels, Free Music Archive et concerts autorisés, sous licence Creative Commons ou domaine public, lus depuis Internet Archive.",
+    music: true,
+    base: `mediatype:audio AND ${LIC}`,
+    types: [
+      { k:"tous",    l:"Tous",               q:"(collection:netlabels OR collection:freemusicarchive OR collection:etree)" },
+      { k:"albums",  l:"Albums netlabels",   q:"collection:netlabels" },
+      { k:"fma",     l:"Free Music Archive", q:"collection:freemusicarchive" },
+      { k:"live",    l:"Concerts live",      q:"collection:etree" }
+    ],
+    genres: [
+      { k:"top",      l:"Les plus écoutés",  q:"" },
+      { k:"electro",  l:"Électro",           q:"subject:(electronic OR electronica OR techno OR house OR idm)" },
+      { k:"rock",     l:"Rock & punk",       q:'subject:(rock OR punk OR "indie rock")' },
+      { k:"metal",    l:"Metal",             q:"subject:metal" },
+      { k:"jazz",     l:"Jazz",              q:"subject:jazz" },
+      { k:"hiphop",   l:"Hip-hop",           q:'subject:("hip hop" OR hip-hop OR hiphop OR rap)' },
+      { k:"ambient",  l:"Ambient & chill",   q:"subject:(ambient OR downtempo OR chillout)" },
+      { k:"classique",l:"Classique",         q:"subject:(classical OR orchestral OR piano)" },
+      { k:"folk",     l:"Folk & acoustique", q:"subject:(folk OR acoustic OR country)" },
+      { k:"pop",      l:"Pop",               q:"subject:pop" },
+      { k:"reggae",   l:"Reggae & dub",      q:"subject:(reggae OR dub OR ska)" },
+      { k:"blues",    l:"Blues & soul",      q:"subject:(blues OR soul OR funk)" },
+      { k:"monde",    l:"Musiques du monde", q:'subject:("world music" OR world OR latin OR african)' }
+    ]
+  }
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const first = v => Array.isArray(v) ? v[0] : v;
+const CACHE = new Map();
+let ST = { tab:null, type:"tous", genre:null, q:"", page:1, list:[], total:0 };
+
+function licLabel(url){
+  url = String(first(url) || "");
+  if (/publicdomain|\/mark\//i.test(url)) return "Domaine public";
+  const m = url.match(/licenses\/([a-z-]+)/i);
+  return m ? "CC " + m[1].toUpperCase() : "Licence libre";
+}
+function buildQuery(cfg, typeK, genreK, text){
+  const t = cfg.types.find(x => x.k === typeK) || cfg.types[0];
+  const g = cfg.genres.find(x => x.k === genreK);
+  const parts = [cfg.base, t.q];
+  if (g && g.q) parts.push(g.q);
+  const words = (text || "").replace(/[^\p{L}\p{N}\s'-]/gu, " ").trim();
+  if (words) parts.push("(" + words.split(/\s+/).map(w => w.replace(/^-+/, "")).filter(Boolean).join(" AND ") + ")");
+  return parts.join(" AND ");
+}
+async function iaSearch(q, rows, page){
+  const key = q + "|" + rows + "|" + page;
+  if (CACHE.has(key)) return CACHE.get(key);
+  const fl = ["identifier","title","year","creator","licenseurl"].map(f => "fl[]=" + f).join("&");
+  const url = `${IA}?q=${encodeURIComponent(q)}&${fl}&sort[]=downloads+desc&rows=${rows}&page=${page}&output=json`;
+  const p = fetch(url).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(j => ({ total:j.response.numFound, docs:j.response.docs }));
+  CACHE.set(key, p);
+  p.catch(() => CACHE.delete(key));
+  return p;
+}
+
+function cardHTML(d, i){
+  const id = encodeURIComponent(first(d.identifier));
+  const sub = [first(d.creator), d.year].filter(Boolean).join(" · ");
+  return `<div class="m-card" data-i="${i}" tabindex="0" role="button" aria-label="${esc(first(d.title))}">
+    <div class="thumb" style="background-image:url('https://archive.org/services/img/${id}')"><span class="lic">${esc(licLabel(d.licenseurl))}</span></div>
+    <div class="meta"><div class="t">${esc(first(d.title) || first(d.identifier))}</div><div class="s">${esc(sub)}</div></div></div>`;
+}
+function bindCards(box, docs){
+  box.querySelectorAll(".m-card").forEach(c => {
+    const open = () => openMedia(docs[+c.dataset.i]);
+    c.addEventListener("click", open);
+    c.addEventListener("keydown", e => { if (e.key === "Enter") open(); });
+  });
+}
+
+/* ---------- Rendu : en-tête, filtres ---------- */
+function renderFilters(cfg){
+  $("m-title").textContent = cfg.title;
+  $("m-intro").textContent = cfg.intro;
+  $("m-types").innerHTML = "<b>Type</b>" + cfg.types.map(t =>
+    `<button class="chip${t.k === ST.type ? " on" : ""}" data-k="${t.k}">${esc(t.l)}</button>`).join("") +
+    `<input class="m-search" id="m-search" type="search" placeholder="Rechercher un titre, un artiste…" autocomplete="off">`;
+  $("m-genres").innerHTML = "<b>Genre</b>" +
+    `<button class="chip${!ST.genre ? " on" : ""}" data-k="">Tous les genres</button>` +
+    cfg.genres.filter(g => g.q).map(g =>
+    `<button class="chip${g.k === ST.genre ? " on" : ""}" data-k="${g.k}">${esc(g.l)}</button>`).join("");
+  $("m-types").querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => go(ST.tab, b.dataset.k, ST.genre)));
+  $("m-genres").querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => go(ST.tab, ST.type, b.dataset.k || null)));
+  const s = $("m-search"); s.value = ST.q;
+  let timer;
+  s.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { ST.q = s.value.trim(); renderBody(cfg); }, 400); });
+}
+function go(tab, type, genre){
+  let h = "#/" + tab;
+  if (type && type !== "tous" || genre) h += "/" + (type || "tous");
+  if (genre) h += "/" + genre;
+  location.hash = h;
+}
+
+/* ---------- Vue « rangées » (un carrousel par genre) ---------- */
+let rowObserver = null;
+function renderRows(cfg){
+  $("m-page").style.display = "none";
+  const rows = $("m-rows"); rows.style.display = "";
+  rows.innerHTML = cfg.genres.map(g => `
+    <div class="row" data-g="${g.k}">
+      <div class="row-head"><h2>${esc(g.l)}</h2><span class="count"></span>
+        <span class="see-all" data-g="${g.k}">Tout voir ›</span></div>
+      <div class="carousel-wrap">
+        <button class="arrow left" aria-label="Précédent">◀</button>
+        <div class="carousel">${'<div class="m-skel"></div>'.repeat(8)}</div>
+        <button class="arrow right" aria-label="Suivant">▶</button>
+      </div>
+    </div>`).join("");
+  rows.querySelectorAll(".see-all").forEach(s => s.addEventListener("click", () => go(ST.tab, ST.type, s.dataset.g === "top" ? "top" : s.dataset.g)));
+  rows.querySelectorAll(".carousel-wrap").forEach(w => {
+    const car = w.querySelector(".carousel");
+    w.querySelector(".left").addEventListener("click", () => car.scrollBy({ left:-car.clientWidth * .85, behavior:"smooth" }));
+    w.querySelector(".right").addEventListener("click", () => car.scrollBy({ left:car.clientWidth * .85, behavior:"smooth" }));
+  });
+  if (rowObserver) rowObserver.disconnect();
+  rowObserver = new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    rowObserver.unobserve(e.target);
+    fillRow(cfg, e.target);
+  }), { rootMargin:"300px" });
+  rows.querySelectorAll(".row").forEach(r => rowObserver.observe(r));
+}
+async function fillRow(cfg, rowEl){
+  const car = rowEl.querySelector(".carousel"), count = rowEl.querySelector(".count");
+  const stamp = ST.stamp;
+  try{
+    const res = await iaSearch(buildQuery(cfg, ST.type, rowEl.dataset.g, ""), ROW_SIZE, 1);
+    if (stamp !== ST.stamp) return;
+    if (!res.docs.length){ rowEl.style.display = "none"; return; }
+    count.textContent = Math.min(ROW_SIZE, res.total) + " / " + res.total.toLocaleString("fr-FR") + " titres";
+    car.innerHTML = res.docs.map(cardHTML).join("");
+    bindCards(car, res.docs);
+  }catch(err){
+    car.innerHTML = `<div class="m-msg">Internet Archive ne répond pas (${esc(err.message)}). Réessayez dans un instant.</div>`;
+  }
+}
+
+/* ---------- Vue « grille » (un genre ou une recherche, paginée) ---------- */
+async function renderGrid(cfg, append){
+  $("m-rows").style.display = "none";
+  $("m-page").style.display = "";
+  const grid = $("m-grid"), more = $("m-more"), cnt = $("m-page-count");
+  if (!append){ ST.page = 1; ST.list = []; grid.innerHTML = '<div class="m-skel"></div>'.repeat(12); cnt.textContent = "Chargement…"; }
+  more.style.display = "none";
+  const stamp = ST.stamp;
+  try{
+    const res = await iaSearch(buildQuery(cfg, ST.type, ST.q ? null : ST.genre, ST.q), PAGE_SIZE, ST.page);
+    if (stamp !== ST.stamp) return;
+    ST.total = res.total;
+    const start = ST.list.length;
+    ST.list = ST.list.concat(res.docs);
+    if (!append) grid.innerHTML = "";
+    grid.insertAdjacentHTML("beforeend", res.docs.map((d, i) => cardHTML(d, start + i)).join(""));
+    bindCards(grid, ST.list);
+    const g = cfg.genres.find(x => x.k === ST.genre);
+    const label = ST.q ? `Recherche « ${ST.q} »` : (g ? g.l : "Tous");
+    cnt.textContent = `${label} · ${ST.list.length} affichés sur ${res.total.toLocaleString("fr-FR")}`;
+    if (!res.total) cnt.textContent = `${label} · aucun résultat`;
+    more.style.display = ST.list.length < res.total ? "" : "none";
+  }catch(err){
+    cnt.textContent = "Internet Archive ne répond pas (" + err.message + "). Réessayez dans un instant.";
+    if (!append) grid.innerHTML = "";
+  }
+}
+$("m-more").addEventListener("click", () => { ST.page++; renderGrid(MEDIA[ST.tab], true); });
+
+function renderBody(cfg){
+  ST.stamp = Math.random();
+  renderFeatured();
+  if (ST.q || ST.genre) renderGrid(cfg, false); else renderRows(cfg);
+}
+
+
+/* ---------- FILM DE LA SEMAINE ----------
+   Sélection éditoriale de films sûrs côté droits en France (auteurs morts
+   depuis plus de 70 ans, ou licence Creative Commons). Le film change chaque
+   lundi (semaine ISO). Les identifiants sont vérifiés auprès d'Internet Archive
+   au chargement : un film introuvable est simplement sauté. */
+const FEATURED = [
+  { ids:["nosferatu","Nosferatu1922","nosferatu_1922"], titre:"Nosferatu le vampire", annee:1922, real:"F. W. Murnau", lic:"Domaine public",
+    pitch:"Thomas Hutter, jeune clerc de notaire, part dans les Carpates vendre une maison au mystérieux comte Orlok, qui le suit jusqu'à Wisborg en semant la peste.",
+    pourquoi:"Adaptation non autorisée de Dracula et sommet de l'expressionnisme allemand : la silhouette de Max Schreck hante encore le cinéma d'horreur." },
+  { ids:["BattleshipPotemkin"], titre:"Le Cuirassé Potemkine", annee:1925, real:"Sergueï Eisenstein", lic:"Domaine public",
+    pitch:"En 1905, les marins du cuirassé se mutinent contre leurs officiers. À Odessa, la foule venue les soutenir est réprimée par l'armée.",
+    pourquoi:"La séquence de l'escalier d'Odessa est l'une des plus étudiées de l'histoire du cinéma : une leçon de montage toujours citée." },
+  { ids:["ElephantsDream"], titre:"Elephants Dream", annee:2006, real:"Bassam Kurdali · Blender Foundation", lic:"CC BY",
+    pitch:"Emo et Proog explorent une machine immense et étrange, dont un seul des deux semble comprendre les règles.",
+    pourquoi:"Le premier « open movie » : réalisé avec le logiciel libre Blender, avec tous ses fichiers sources publiés sous licence Creative Commons." },
+  { ids:["ThePhantomoftheOpera"], titre:"Le Fantôme de l'Opéra", annee:1925, real:"Rupert Julian", lic:"Domaine public",
+    pitch:"Sous l'Opéra de Paris, un homme masqué au visage défiguré s'éprend de la jeune chanteuse Christine Daaé et terrorise la troupe.",
+    pourquoi:"Lon Chaney, qui créait lui-même ses maquillages, y signe l'un des démasquages les plus célèbres du muet. D'après le roman de Gaston Leroux." },
+  { ids:["TheCabinetOfDrCaligari","the-cabinet-of-dr-caligari","CabinetOfDrCaligari"], titre:"Le Cabinet du docteur Caligari", annee:1920, real:"Robert Wiene", lic:"Domaine public",
+    pitch:"Dans une petite ville, un forain présente Cesare, un somnambule qui prédit l'avenir. Peu après, des meurtres commencent.",
+    pourquoi:"Décors peints aux perspectives tordues et fin à retournement : le manifeste de l'expressionnisme allemand." },
+  { ids:["Levoyagedanslalune","LeVoyageDansLaLune","A_Trip_to_the_Moon"], titre:"Le Voyage dans la Lune", annee:1902, real:"Georges Méliès", lic:"Domaine public",
+    pitch:"Six astronomes embarquent dans un obus tiré par un canon géant, qui finit planté dans l'œil de la Lune.",
+    pourquoi:"Le premier grand film de science-fiction, signé par un magicien devenu pionnier des effets spéciaux." },
+  { ids:["Sintel"], titre:"Sintel", annee:2010, real:"Colin Levy · Blender Foundation", lic:"CC BY",
+    pitch:"Une jeune fille parcourt des terres hostiles à la recherche du bébé dragon qu'elle avait recueilli et qu'on lui a enlevé.",
+    pourquoi:"Un court métrage d'animation entièrement libre, dont les fichiers sources sont publiés sous licence Creative Commons." },
+  { ids:["20000LeaguesUndertheSea"], titre:"Vingt mille lieues sous les mers", annee:1916, real:"Stuart Paton", lic:"Domaine public",
+    pitch:"Le capitaine Nemo et son Nautilus, d'après Jules Verne, dans une adaptation qui mêle aussi L'Île mystérieuse.",
+    pourquoi:"L'un des tout premiers films tournés sous l'eau, grâce au procédé imaginé par les frères Williamson." },
+  { ids:["BigBuckBunny_124","BigBuckBunny"], titre:"Big Buck Bunny", annee:2008, real:"Sacha Goedegebure · Blender Foundation", lic:"CC BY",
+    pitch:"Un gros lapin paisible décide de se venger des trois rongeurs qui passent leur temps à le harceler.",
+    pourquoi:"Une comédie d'animation sans dialogues, devenue la vidéo de test préférée des développeurs du monde entier." },
+  { ids:["Intolerance","intolerance1916"], titre:"Intolérance", annee:1916, real:"D. W. Griffith", lic:"Domaine public",
+    pitch:"Quatre récits entrecroisés, de Babylone à l'Amérique moderne, sur l'intolérance à travers les âges.",
+    pourquoi:"Une production démesurée pour l'époque, dont le montage parallèle a marqué Eisenstein et le cinéma soviétique." }
+];
+function isoWeek(d){
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return { year:t.getUTCFullYear(), week:Math.ceil(((t - y0) / 864e5 + 1) / 7) };
+}
+let featuredP = null;
+function loadFeatured(){
+  if (!featuredP){
+    const all = FEATURED.flatMap(f => f.ids);
+    const q = "identifier:(" + all.map(i => '"' + i + '"').join(" OR ") + ")";
+    featuredP = iaSearch(q, all.length, 1).then(res => {
+      const found = new Map(res.docs.map(d => [first(d.identifier), d]));
+      const ok = FEATURED.map(f => { const id = f.ids.find(i => found.has(i)); return id ? { ...f, id, doc:found.get(id) } : null; }).filter(Boolean);
+      if (!ok.length) return null;
+      const w = isoWeek(new Date());
+      return { film: ok[(w.year * 53 + w.week) % ok.length], week: w.week };
+    });
+    featuredP.catch(() => { featuredP = null; });
+  }
+  return featuredP;
+}
+async function renderFeatured(){
+  const box = $("m-featured");
+  if (ST.tab !== "films" || ST.q || ST.genre){ box.style.display = "none"; return; }
+  let res = null;
+  try { res = await loadFeatured(); } catch (e) {}
+  if (!res || ST.tab !== "films" || ST.q || ST.genre){ box.style.display = "none"; return; }
+  const f = res.film, img = "https://archive.org/services/img/" + encodeURIComponent(f.id);
+  box.style.display = "";
+  box.style.setProperty("--poster", `url('${img}')`);
+  box.innerHTML = `
+    <div class="fw-poster" style="background-image:url('${img}')"></div>
+    <div class="fw-body">
+      <div class="hero-tag">Film de la semaine · semaine ${res.week}</div>
+      <h2>${esc(f.titre)}</h2>
+      <div class="fw-meta">${f.annee} · ${esc(f.real)} · <span class="fw-lic">${esc(f.lic)}</span></div>
+      <p>${esc(f.pitch)}</p>
+      <p class="fw-why"><b>Pourquoi le voir</b> ${esc(f.pourquoi)}</p>
+      <button class="btn btn-play" id="fw-play">▶&nbsp; Regarder</button>
+    </div>`;
+  $("fw-play").addEventListener("click", () => openMedia({
+    identifier:f.id, title:f.titre, year:f.annee, creator:f.real,
+    licenseurl: first(f.doc.licenseurl) || (f.lic === "Domaine public" ? "https://creativecommons.org/publicdomain/mark/1.0/" : "")
+  }));
+}
+
+/* ---------- Lecteur (iframe archive.org) ---------- */
+function openMedia(d){
+  const cfg = MEDIA[ST.tab], id = first(d.identifier);
+  $("m-p-title").textContent = first(d.title) || id;
+  $("m-p-sub").textContent = [first(d.creator), d.year].filter(Boolean).join(" · ");
+  $("m-frame").src = "https://archive.org/embed/" + encodeURIComponent(id) + (cfg.music ? "?playlist=1" : "");
+  const lu = String(first(d.licenseurl) || "");
+  const licLink = /^https?:\/\/creativecommons\.org\//i.test(lu)
+    ? `<a href="${esc(lu)}" target="_blank" rel="noopener">${esc(licLabel(lu))}</a>` : esc(licLabel(lu));
+  $("m-p-info").innerHTML = `Licence : ${licLink} · <a href="https://archive.org/details/${encodeURIComponent(id)}" target="_blank" rel="noopener">Voir la fiche sur Internet Archive</a>` +
+    (/-nc/i.test(lu) ? " · Usage non commercial uniquement." : "");
+  $("m-overlay").classList.toggle("music-mode", cfg.music);
+  $("m-overlay").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+function closeMedia(){
+  $("m-frame").src = "about:blank";
+  $("m-overlay").classList.remove("open");
+  document.body.style.overflow = "";
+}
+$("m-close").addEventListener("click", closeMedia);
+$("m-overlay").addEventListener("click", e => { if (e.target === e.currentTarget) closeMedia(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("m-overlay").classList.contains("open")) closeMedia(); });
+
+/* ---------- Routage : #/films[/type[/genre]] et #/musique[/type[/genre]] ---------- */
+const tvParts = () => [document.querySelector(".hero"), $("rows"), $("country-page"), $("search-section"), document.querySelector(".search-box")];
+window.mediaRoute = function(h){
+  const m = h.match(/^#\/(films|musique)(?:\/([a-z]+))?(?:\/([a-z]+))?/);
+  document.querySelectorAll("#nav-tabs a").forEach(a => a.classList.toggle("active", a.dataset.tab === (m ? m[1] : "tv")));
+  if (!m){
+    $("media-section").style.display = "none";
+    document.querySelector("main").style.marginTop = "";
+    [document.querySelector(".hero"), document.querySelector(".search-box")].forEach(el => el && (el.style.display = ""));
+    return false;
+  }
+  const cfg = MEDIA[m[1]];
+  const changedTab = ST.tab !== m[1];
+  ST.tab = m[1];
+  ST.type = cfg.types.some(t => t.k === m[2]) ? m[2] : "tous";
+  ST.genre = cfg.genres.some(g => g.k === m[3]) ? m[3] : null;
+  if (changedTab) ST.q = "";
+  tvParts().forEach(el => el && (el.style.display = "none"));
+  const ms = $("map-section"); if (ms) ms.style.display = "none";
+  document.querySelector("main").style.marginTop = "0";
+  const sec = $("media-section");
+  sec.style.display = "block";
+  sec.classList.toggle("music", cfg.music);
+  renderFilters(cfg);
+  renderBody(cfg);
+  window.scrollTo(0, 0);
+  return true;
+};
+// Si la page s'ouvre directement sur #/films ou #/musique, afficher sans attendre le catalogue TV.
+if (/^#\/(films|musique)/.test(location.hash)){
+  window.mediaRoute(decodeURIComponent(location.hash));
+  const ld = $("loader"); if (ld) ld.style.display = "none";
+}
+})();
+
+</script>
+<script>
+/* ============================================================
+   TVFLIX — Onglet CARTE DU MONDE
+   Carte interactive (d3 + world-atlas, chargés à la demande) :
+   chaque pays est coloré selon son nombre de chaînes, un clic
+   affiche ses chaînes dans le panneau latéral.
+   ============================================================ */
+(() => {
+const LIBS = [
+  "https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js",
+  "https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"
+];
+const ATLAS = "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json";
+// Code numérique ISO 3166 (world-atlas) → code alpha-2 (iptv-org)
+const ISO = {"242":"FJ","834":"TZ","732":"EH","124":"CA","840":"US","398":"KZ","860":"UZ","598":"PG","360":"ID","032":"AR","152":"CL","180":"CD","706":"SO","404":"KE","729":"SD","148":"TD","332":"HT","214":"DO","643":"RU","044":"BS","238":"FK","578":"NO","304":"GL","260":"TF","626":"TL","710":"ZA","426":"LS","484":"MX","858":"UY","076":"BR","068":"BO","604":"PE","170":"CO","591":"PA","188":"CR","558":"NI","340":"HN","222":"SV","320":"GT","084":"BZ","862":"VE","328":"GY","740":"SR","250":"FR","218":"EC","630":"PR","388":"JM","192":"CU","716":"ZW","072":"BW","516":"NA","686":"SN","466":"ML","478":"MR","204":"BJ","562":"NE","566":"NG","120":"CM","768":"TG","288":"GH","384":"CI","324":"GN","624":"GW","430":"LR","694":"SL","854":"BF","140":"CF","178":"CG","266":"GA","226":"GQ","894":"ZM","454":"MW","508":"MZ","748":"SZ","024":"AO","108":"BI","376":"IL","422":"LB","450":"MG","275":"PS","270":"GM","788":"TN","012":"DZ","400":"JO","784":"AE","634":"QA","414":"KW","368":"IQ","512":"OM","548":"VU","116":"KH","764":"TH","418":"LA","104":"MM","704":"VN","408":"KP","410":"KR","496":"MN","356":"IN","050":"BD","064":"BT","524":"NP","586":"PK","004":"AF","762":"TJ","417":"KG","795":"TM","364":"IR","760":"SY","051":"AM","752":"SE","112":"BY","804":"UA","616":"PL","040":"AT","348":"HU","498":"MD","642":"RO","440":"LT","428":"LV","233":"EE","276":"DE","100":"BG","300":"GR","792":"TR","008":"AL","191":"HR","756":"CH","442":"LU","056":"BE","528":"NL","620":"PT","724":"ES","372":"IE","540":"NC","090":"SB","554":"NZ","036":"AU","144":"LK","156":"CN","158":"TW","380":"IT","208":"DK","826":"UK","352":"IS","031":"AZ","268":"GE","608":"PH","458":"MY","096":"BN","705":"SI","246":"FI","703":"SK","203":"CZ","232":"ER","392":"JP","600":"PY","887":"YE","682":"SA","010":"AQ","N. Cyprus":"CY","196":"CY","504":"MA","818":"EG","434":"LY","231":"ET","262":"DJ","Somaliland":"SO","800":"UG","646":"RW","070":"BA","807":"MK","688":"RS","499":"ME","Kosovo":"XK","780":"TT","728":"SS"};
+const $ = id => document.getElementById(id);
+const FR_NAMES = new Intl.DisplayNames(["fr"], { type:"region" });   // noms de pays en français
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let ready = null, building = null, built = false, SEL = null, COUNTS = new Map(), zoomer, svgSel, gSel, pathGen, FEATURES = [];
+
+function loadScript(src){
+  return new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => ko(new Error("chargement impossible : " + src)); document.head.appendChild(s); });
+}
+function loadLibs(){
+  if (!ready) ready = (async () => {
+    for (const src of LIBS) await loadScript(src);
+    const topo = await fetch(ATLAS).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    return topojson.feature(topo, topo.objects.countries).features
+      .filter(f => f.id !== "010")                    // sans l'Antarctique
+      .map(f => (f.properties.cc = ISO[f.id] || ISO[f.properties.name] || null, f));
+  })();
+  ready.catch(() => { ready = null; });
+  return ready;
+}
+function countryInfo(cc){
+  const any = CATALOG.find(c => c.country === cc);
+  let name = null;
+  try { name = FR_NAMES.of(cc); } catch (e) {}
+  if (!name || name === cc) name = NAME_OF.get(cc) || cc;
+  const iso = cc === "UK" ? "GB" : cc;   // iptv-org code le Royaume-Uni « UK »
+  const flag = /^[A-Z]{2}$/.test(iso) ? String.fromCodePoint(...[...iso].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : (any ? any.flag : "");
+  return { name, flag, n: COUNTS.get(cc) || 0 };
+}
+
+/* ---------- Construction de la carte ---------- */
+async function build(){
+  const status = $("map-status");
+  status.textContent = "Chargement de la carte…"; status.style.display = "";
+  try { FEATURES = await loadLibs(); }
+  catch (err){ status.textContent = "La carte n'a pas pu se charger (" + err.message + "). Vérifiez la connexion et rouvrez l'onglet."; return; }
+  status.style.display = "none";
+
+  COUNTS = new Map();
+  for (const ch of CATALOG) if (ch.country) COUNTS.set(ch.country, (COUNTS.get(ch.country) || 0) + 1);
+  const max = Math.max(1, ...COUNTS.values());
+  const color = d3.scaleSequentialLog([1, max], d3.interpolateRgb("#4a1018", "#ff2a35"));
+  $("map-sub").textContent = `${COUNTS.size} pays · ${CATALOG.length.toLocaleString("fr-FR")} chaînes. Survolez un pays, cliquez pour voir ses chaînes.`;
+  $("map-legend").innerHTML = `<span>1 chaîne</span><i style="background:linear-gradient(90deg,${color(1)},${color(Math.sqrt(max))},${color(max)})"></i><span>${max} chaînes</span><span class="none"><b></b>aucune</span>`;
+
+  const box = $("map-svg-wrap"), W = 960, H = 500;
+  const proj = d3.geoNaturalEarth1().fitExtent([[8, 8], [W - 8, H - 8]], { type:"FeatureCollection", features:FEATURES });
+  pathGen = d3.geoPath(proj);
+  svgSel = d3.select(box).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", "Carte du monde des chaînes TV");
+  const defs = svgSel.append("defs");
+  const rg = defs.append("radialGradient").attr("id", "map-glow").attr("cx", "50%").attr("cy", "40%").attr("r", "70%");
+  rg.append("stop").attr("offset", "0%").attr("stop-color", "#1c1020");
+  rg.append("stop").attr("offset", "100%").attr("stop-color", "#0b0b0f");
+  svgSel.append("rect").attr("width", W).attr("height", H).attr("fill", "url(#map-glow)");
+  gSel = svgSel.append("g");
+  gSel.append("path").datum(d3.geoGraticule10()).attr("class", "graticule").attr("d", pathGen);
+  const tip = $("map-tip");
+  gSel.selectAll("path.country").data(FEATURES).join("path")
+    .attr("class", d => "country" + (COUNTS.get(d.properties.cc) ? " has" : ""))
+    .attr("d", pathGen)
+    .attr("fill", d => { const n = COUNTS.get(d.properties.cc); return n ? color(n) : "#1b1b24"; })
+    .on("mousemove", (e, d) => {
+      const cc = d.properties.cc, info = cc ? countryInfo(cc) : { name:d.properties.name, flag:"", n:0 };
+      tip.innerHTML = `<b>${esc(info.flag)} ${esc(info.name)}</b><span>${info.n ? info.n + (info.n > 1 ? " chaînes" : " chaîne") : "Aucune chaîne"}</span>`;
+      const r = box.getBoundingClientRect();
+      tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 170) + "px";
+      tip.style.top = (e.clientY - r.top + 14) + "px";
+      tip.style.display = "block";
+    })
+    .on("mouseleave", () => { tip.style.display = "none"; })
+    .on("click", (e, d) => { if (COUNTS.get(d.properties.cc)) location.hash = "#/carte/" + d.properties.cc; });
+
+  zoomer = d3.zoom().scaleExtent([1, 8]).translateExtent([[0, 0], [W, H]])
+    .on("zoom", e => gSel.attr("transform", e.transform));
+  svgSel.call(zoomer).on("dblclick.zoom", null);
+  $("map-zin").addEventListener("click", () => svgSel.transition().duration(300).call(zoomer.scaleBy, 1.6));
+  $("map-zout").addEventListener("click", () => svgSel.transition().duration(300).call(zoomer.scaleBy, 1 / 1.6));
+  $("map-zreset").addEventListener("click", () => { location.hash = "#/carte"; });
+  built = true;
+}
+
+/* ---------- Panneau latéral ---------- */
+function renderList(){
+  const q = ($("map-filter").value || "").trim().toLowerCase();
+  const max = Math.max(1, ...COUNTS.values());
+  const items = [...COUNTS.entries()].map(([cc, n]) => ({ cc, n, ...countryInfo(cc) }))
+    .filter(x => !q || x.name.toLowerCase().includes(q))
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "fr"));
+  $("map-list").innerHTML = items.map(x => `
+    <button class="map-row" data-cc="${esc(x.cc)}">
+      <span class="f">${esc(x.flag)}</span><span class="n">${esc(x.name)}</span>
+      <span class="mbar"><i style="width:${Math.max(3, Math.round(Math.sqrt(x.n / max) * 100))}%"></i></span><span class="c">${x.n}</span>
+    </button>`).join("") || `<div class="m-msg">Aucun pays ne correspond.</div>`;
+  $("map-list").querySelectorAll(".map-row").forEach(b => b.addEventListener("click", () => { location.hash = "#/carte/" + b.dataset.cc; }));
+}
+function showCountry(cc){
+  SEL = cc;
+  gSel.selectAll("path.country").classed("sel", d => d.properties.cc === cc);
+  const info = countryInfo(cc);
+  const res = pageTitleAndList("c:" + cc);
+  const list = res ? res.list : [];
+  $("map-default").style.display = "none";
+  const panel = $("map-country"); panel.style.display = "";
+  $("map-c-title").textContent = `${info.flag} ${info.name}`;
+  $("map-c-count").textContent = list.length + (list.length > 1 ? " chaînes disponibles" : " chaîne disponible");
+  const shown = list.slice(0, 8);
+  const grid = $("map-cards");
+  grid.innerHTML = shown.map((ch, ci) => cardHTML(ch, ci)).join("");
+  bindCardEvents(grid, shown);
+  runHealthChecks(shown, true);
+  $("map-c-all").textContent = list.length > shown.length ? `Voir les ${list.length} chaînes ›` : "Ouvrir la page du pays ›";
+  // zoom doux sur le pays (s'il est dessiné à cette échelle)
+  const f = FEATURES.find(x => x.properties.cc === cc);
+  if (f){
+    // pour un pays en plusieurs morceaux (France + Guyane…), cadrer sur le plus grand
+    let target = f;
+    if (f.geometry.type === "MultiPolygon"){
+      const big = f.geometry.coordinates.map(c => ({ type:"Polygon", coordinates:c })).sort((a, b) => d3.geoArea(b) - d3.geoArea(a))[0];
+      target = { type:"Feature", geometry:big };
+    }
+    const [[x0, y0], [x1, y1]] = pathGen.bounds(target), W = 960, H = 500;
+    const k = Math.min(6, 0.8 / Math.max((x1 - x0) / W, (y1 - y0) / H));
+    svgSel.transition().duration(650).call(zoomer.transform, d3.zoomIdentity.translate(W / 2, H / 2).scale(Math.max(1, k)).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
+  }
+}
+function showDefault(){
+  SEL = null;
+  if (gSel) gSel.selectAll("path.country").classed("sel", false);
+  $("map-country").style.display = "none";
+  $("map-default").style.display = "";
+  renderList();
+  if (svgSel) svgSel.transition().duration(500).call(zoomer.transform, d3.zoomIdentity);
+}
+$("map-filter").addEventListener("input", renderList);
+$("map-back").addEventListener("click", () => { location.hash = "#/carte"; });
+$("map-c-all").addEventListener("click", () => { if (SEL) location.hash = "#/p/c:" + SEL; });
+
+/* ---------- Routage : #/carte et #/carte/FR ---------- */
+window.mapRoute = function(h){
+  // La carte est la page d'arrivée : adresse vide, « # » ou « #/ » l'affichent aussi.
+  const m = h.match(/^(?:#?\/?|#\/carte(?:\/([A-Z]{2}))?)$/);
+  const sec = $("map-section");
+  if (!m){ sec.style.display = "none"; return false; }
+  document.querySelectorAll("#nav-tabs a").forEach(a => a.classList.toggle("active", a.dataset.tab === "carte"));
+  [document.querySelector(".hero"), $("rows"), $("country-page"), $("search-section"), $("media-section"), document.querySelector(".search-box")]
+    .forEach(el => el && (el.style.display = "none"));
+  document.querySelector("main").style.marginTop = "0";
+  const wasHidden = sec.style.display !== "block";
+  sec.style.display = "block";
+  if (wasHidden) window.scrollTo(0, 0);
+  if (!CATALOG.length) return true;   // catalogue TV pas encore chargé : route() sera rappelée à la fin du chargement
+  if (!building) building = build().finally(() => { if (!built) building = null; });
+  building.then(() => {
+    if (!built) return;
+    if (m[1] && COUNTS.get(m[1])) showCountry(m[1]); else showDefault();
+  });
+  return true;
+};
+})();
+
+</script>
+<script>
+/* ============================================================
+   TVFLIX — Onglet PROGRAMME TV (maquette, premier jet)
+   ⚠ Les programmes affichés ici sont des DONNÉES D'EXEMPLE générées
+   dans le navigateur. En production, ils viendront du guide iptv-org/epg
+   (récupéré chaque nuit) et les notes de TMDB (API, usage non commercial).
+   ============================================================ */
+(() => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PX = 240;                       // largeur d'une heure dans la grille
+const GENRES = {
+  film:   { l:"Film",          c:"#e50914" },
+  serie:  { l:"Série",         c:"#a855f7" },
+  doc:    { l:"Documentaire",  c:"#14b8a6" },
+  sport:  { l:"Sport",         c:"#22c55e" },
+  info:   { l:"Info",          c:"#3b82f6" },
+  jeune:  { l:"Jeunesse",      c:"#f59e0b" },
+  divert: { l:"Divertissement",c:"#ec4899" },
+  mag:    { l:"Magazine",      c:"#64748b" }
+};
+// Titres fictifs pour la maquette
+const POOL = {
+  film:  [["Le Dernier Phare","Un gardien de phare isolé recueille une naufragée qui ne se souvient de rien."],["Nuit blanche à Marseille","Un chauffeur de taxi se retrouve mêlé à une affaire qui le dépasse, le temps d'une nuit."],["Les Ombres du lac","Une enquêtrice revient dans son village natal où un disparu refait surface."],["Opération Sirocco","Une équipe de démineurs doit traverser le désert avant la tempête."],["Un été à Biarritz","Trois amis d'enfance se retrouvent pour vendre la maison familiale."],["La Mémoire des glaces","Une glaciologue découvre dans la banquise un message vieux d'un siècle."]],
+  serie: [["Commissariat central","Saison 3, épisode 4 : une série de cambriolages agite le quartier."],["Les Héritiers du domaine","Épisode 7 : la vendange approche et la famille se déchire."],["Urgences Lyon","Épisode 12 : une nuit de garde sous tension."],["Brigade côtière","Épisode 2 : un voilier dérive au large sans équipage."]],
+  doc:   [["Planète océans","Plongée dans les grands fonds, à la rencontre d'espèces encore inconnues."],["Les Secrets des cathédrales","Comment les bâtisseurs du Moyen Âge ont élevé des voûtes de 40 mètres."],["Volcans d'Islande","Un an aux côtés des volcanologues qui surveillent l'île."]],
+  sport: [["Rugby : match de la journée","Rencontre en direct, avant-match et analyses."],["Tennis : tournoi d'exhibition","Les meilleurs joueurs pour une soirée de gala."],["Football : magazine du dimanche","Résumés, buts et débats de la journée."]],
+  info:  [["Le journal","Les titres de l'actualité nationale et internationale."],["Édition spéciale","Un point complet sur l'actualité du jour."],["Le débat du soir","Invités et experts décryptent l'actualité."]],
+  jeune: [["Les Aventures de Pip","Dessin animé : Pip et ses amis explorent la forêt."],["Bonjour les petits","Une matinée de dessins animés pour les plus jeunes."]],
+  divert:[["Questions pour tous","Jeu : quatre candidats, une seule finale."],["Le grand show du samedi","Variétés et invités surprises."],["Talk-show du soir","Les invités du jour sur le plateau."]],
+  mag:   [["Le magazine de la maison","Déco, jardin et bricolage."],["Météo","Les prévisions pour demain."],["Télé-achat","Présentation de produits."]]
+};
+// Grilles type (heure de début en minutes, genre) : généraliste ou info
+const GRID_GEN = [[0,"film"],[110,"mag"],[360,"info"],[420,"jeune"],[540,"mag"],[660,"divert"],[780,"info"],[825,"serie"],[960,"doc"],[1065,"divert"],[1155,"mag"],[1200,"info"],[1245,"divert"],[1270,"film"],[1395,"serie"]];
+const GRID_NEWS = Array.from({ length:24 }, (_, h) => [h * 60, "info"]);
+const PRIME_ALT = ["film","serie","doc","sport","film","divert"];
+
+function rng(seed){ let s = 0; for (const c of seed) s = (s * 31 + c.charCodeAt(0)) >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+function makeDay(ch, dayKey){
+  const r = rng(ch.id + dayKey);
+  const isNews = ch.categories.includes("news");
+  const tpl = isNews ? GRID_NEWS : GRID_GEN.map(([m, g]) => [m, m === 1270 ? PRIME_ALT[Math.floor(r() * PRIME_ALT.length)] : g]);
+  return tpl.map(([start, g], i) => {
+    const end = i + 1 < tpl.length ? tpl[i + 1][0] : 1440;
+    const pool = POOL[g], [titre, resume] = pool[Math.floor(r() * pool.length)];
+    const note = (g === "film" || g === "serie") ? Math.round((5.6 + r() * 2.8) * 10) / 10 : null;
+    return { ch, start: start + (i && !isNews ? Math.round(r() * 2) * 5 : 0), end, g, titre: isNews && start === 1200 ? "Le journal de 20 h" : titre, resume, note };
+  }).map((p, i, a) => (i + 1 < a.length && (p.end = a[i + 1].start), p));
+}
+const hm = m => String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const stars = n => n == null ? "" : `<span class="g-stars" title="Note sur 10 (exemple)">★ ${n.toFixed(1).replace(".", ",")}</span>`;
+
+let ST = { cc:null, day:0, genre:"all", data:[], built:false };
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+
+function guideChannels(cc){
+  const ids = (OFFICIAL[cc] || []);
+  let list = ids.map(id => CATALOG.find(c => c.id === id)).filter(Boolean);
+  if (list.length < 4){
+    const more = CATALOG.filter(c => c.country === cc && !list.includes(c)).sort((a, b) => officialRank(a) - officialRank(b) || a.name.localeCompare(b.name));
+    list = list.concat(more.slice(0, 10 - list.length));
+  }
+  return list.slice(0, 16);
+}
+function countryOptions(){
+  return Object.keys(OFFICIAL).filter(cc => CATALOG.some(c => c.country === cc && OFFICIAL[cc].includes(c.id)));
+}
+function frName(cc){ try { return new Intl.DisplayNames(["fr"], { type:"region" }).of(cc === "UK" ? "GB" : cc); } catch (e) { return cc; } }
+
+/* ---------- Vraies données : data/epg/*.json (produits chaque nuit par scripts/build-epg.mjs) ---------- */
+let REAL = null, building = null;
+const REAL_CACHE = new Map();
+async function loadIndex(){
+  try {
+    const r = await fetch("data/epg/index.json", { cache:"no-cache" });
+    if (r.ok){ const j = await r.json(); if (j && j.countries && Object.keys(j.countries).length) return j; }
+  } catch (e) {}   // fichier absent (ou page ouverte en local) : on reste sur la maquette
+  return null;
+}
+function loadCountry(cc){
+  if (!REAL_CACHE.has(cc)) REAL_CACHE.set(cc, fetch(`data/epg/${cc}.json`).then(r => r.ok ? r.json() : null).catch(() => null));
+  return REAL_CACHE.get(cc);
+}
+function dayStartMs(){ const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + ST.day); return d.getTime(); }
+function realRows(d){
+  const t0 = dayStartMs();
+  return d.channels.map(({ id, name }) => {
+    const ch = CATALOG.find(c => c.id === id) || { id, name, flag: flagOf(d.country), logo:null, categories:[], noStream:true };
+    const progs = (d.progs[id] || []).map(([s, e, titre, resume, g, sub, year, note, votes]) => ({
+      ch, start: Math.round((s * 1000 - t0) / 60000), end: Math.round((e * 1000 - t0) / 60000),
+      titre, resume, g: GENRES[g] ? g : "mag", sub, year, note, votes, real:true
+    })).filter(p => p.end > 0 && p.start < 1440).map(p => (p.start = Math.max(0, p.start), p.end = Math.min(1440, p.end), p));
+    return { ch, progs };
+  });
+}
+
+async function build(){
+  REAL = await loadIndex();
+  const opts = (REAL ? Object.keys(REAL.countries) : countryOptions()).sort((a, b) => frName(a).localeCompare(frName(b), "fr"));
+  if (REAL){
+    $("g-sample").style.display = "none";
+    const when = new Date(REAL.generated);
+    $("g-source").textContent = `Programmes de ${opts.length} pays, d'après le guide iptv-org, mis à jour le ${when.toLocaleDateString("fr-FR", { day:"numeric", month:"long" })} à ${when.toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" })}.`;
+    $("g-source").style.display = "";
+    $("g-tmdb").style.display = REAL.tmdb ? "" : "none";
+  }
+  if (!ST.cc) ST.cc = opts.includes(VISITOR_CC) ? VISITOR_CC : (opts.includes("FR") ? "FR" : opts[0]);
+  $("g-country").innerHTML = opts.map(cc => `<option value="${esc(cc)}">${esc(frName(cc))}</option>`).join("");
+  $("g-country").value = ST.cc;
+  $("g-country").addEventListener("change", e => { ST.cc = e.target.value; render(); });
+  $("g-days").innerHTML = [0, 1, 2].map(d => {
+    const dt = new Date(); dt.setDate(dt.getDate() + d);
+    const l = d === 0 ? "Aujourd'hui" : d === 1 ? "Demain" : dt.toLocaleDateString("fr-FR", { weekday:"long" });
+    return `<button class="chip${d === ST.day ? " on" : ""}" data-d="${d}">${l.charAt(0).toUpperCase() + l.slice(1)}</button>`;
+  }).join("");
+  $("g-days").querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { ST.day = +b.dataset.d; $("g-days").querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b)); render(); }));
+  $("g-genres").innerHTML = `<button class="chip on" data-g="all">Tout</button>` + ["film","serie","doc","sport","info","jeune"].map(g =>
+    `<button class="chip" data-g="${g}"><i class="g-dot" style="background:${GENRES[g].c}"></i>${GENRES[g].l}${g === "film" || g === "serie" ? "s" : ""}</button>`).join("");
+  $("g-genres").querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => {
+    ST.genre = b.dataset.g; $("g-genres").querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b)); applyFilter();
+  }));
+  $("g-now").addEventListener("click", () => scrollToMin(nowMin() - 30));
+  $("g-tonight").addEventListener("click", () => scrollToMin(20 * 60 + 30));
+  $("g-close").addEventListener("click", closeDetail);
+  $("g-detail").addEventListener("click", e => { if (e.target === e.currentTarget) closeDetail(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && $("g-detail").classList.contains("open")) closeDetail(); });
+  ST.built = true;
+}
+
+async function render(){
+  const tok = ST.tok = Math.random();
+  if (REAL && REAL.countries[ST.cc]){
+    $("g-count").textContent = "Chargement…";
+    const d = await loadCountry(ST.cc);
+    if (tok !== ST.tok) return;
+    ST.data = d ? realRows(d) : [];
+  } else {
+    const dayKey = new Date(Date.now() + ST.day * 864e5).toDateString();
+    ST.data = guideChannels(ST.cc).map(ch => ({ ch, progs: makeDay(ch, dayKey) }));
+  }
+  const now = ST.day === 0 ? nowMin() : -1;
+  // À ne pas manquer ce soir : films, séries, docs, sport entre 20h30 et 22h, mieux notés d'abord
+  const picks = ST.data.flatMap(r => r.progs).filter(p => p.start >= 1230 && p.start <= 1320 && ["film","serie","doc","sport"].includes(p.g))
+    .sort((a, b) => (b.note || 6.5) - (a.note || 6.5)).slice(0, 8);
+  const all = ST.data.flatMap(r => r.progs);
+  $("g-picks").innerHTML = picks.map(p => `
+    <button class="g-pick" data-k="${all.indexOf(p)}" data-g="${p.g}" style="--gc:${GENRES[p.g].c}">
+      <span class="g-pick-top"><span class="g-tag">${GENRES[p.g].l}</span>${stars(p.note)}</span>
+      <b>${esc(p.titre)}</b>
+      <span class="g-pick-sub">${hm(p.start)} · ${esc(p.ch.name)}</span>
+    </button>`).join("") || `<div class="m-msg">Rien de marquant ce soir.</div>`;
+  // Grille horaire
+  const head = Array.from({ length:24 }, (_, h) => `<div class="g-hour" style="left:${h * PX}px">${String(h).padStart(2,"0")}:00</div>`).join("");
+  const rows = ST.data.map(({ ch, progs }) => {
+    const cur = progs.find(p => now >= p.start && now < p.end);
+    const logo = ch.logo ? `<img src="${esc(ch.logo)}" alt="" loading="lazy">` : `<span class="g-flag">${esc(ch.flag)}</span>`;
+    return `<div class="g-row">
+      <button class="g-ch" data-id="${esc(ch.id)}" ${ch.noStream ? 'disabled title="Pas de flux disponible pour cette chaîne"' : `title="Regarder ${esc(ch.name)} en direct"`}>${logo}<span><b>${esc(ch.name)}</b>${cur ? `<small>${esc(cur.titre)}</small>` : ""}</span>${ch.noStream ? "" : "<i>▶</i>"}</button>
+      <div class="g-line">${progs.length ? "" : '<span class="g-none">Programme indisponible pour ce jour</span>'}${progs.map(p => {
+        const w = (p.end - p.start) / 60 * PX, onAir = now >= p.start && now < p.end;
+        return `<button class="g-prog${onAir ? " live" : ""}" data-k="${all.indexOf(p)}" data-g="${p.g}" style="left:${p.start / 60 * PX}px;width:${Math.max(w - 3, 20)}px;--gc:${GENRES[p.g].c}">
+          <span class="g-time">${hm(p.start)}${onAir ? ' <em>En cours</em>' : ""}</span><b>${esc(p.titre)}</b>${w > 140 ? `<span class="g-meta">${GENRES[p.g].l} ${stars(p.note)}</span>` : ""}</button>`;
+      }).join("")}</div></div>`;
+  }).join("");
+  $("g-grid").innerHTML = `<div class="g-row g-head"><div class="g-ch g-corner">${esc(frName(ST.cc))}</div><div class="g-line">${head}${now >= 0 ? `<div class="g-nowline" style="left:${now / 60 * PX}px"><span>${hm(now)}</span></div>` : ""}</div></div>${rows}
+    ${now >= 0 ? `<div class="g-nowbar" style="left:calc(var(--gch) + ${now / 60 * PX}px)"></div>` : ""}`;
+  const open = el => openDetail(all[+el.dataset.k]);
+  document.querySelectorAll("#g-grid .g-prog, #g-picks .g-pick").forEach(b => b.addEventListener("click", () => open(b)));
+  document.querySelectorAll("#g-grid .g-ch[data-id]").forEach(b => b.addEventListener("click", () => { const c = CATALOG.find(x => x.id === b.dataset.id); if (c) openPlayer(c); }));
+  // logo introuvable → drapeau du pays à la place
+  document.querySelectorAll("#g-grid .g-ch img").forEach(img => img.addEventListener("error", () => {
+    const s = document.createElement("span"); s.className = "g-flag";
+    s.textContent = (CATALOG.find(c => c.id === img.closest(".g-ch").dataset.id) || {}).flag || "📺";
+    img.replaceWith(s);
+  }, { once:true }));
+  $("g-count").textContent = ST.data.length ? `${ST.data.length} chaînes` + (REAL && REAL.countries[ST.cc] ? "" : " (exemple)") : "Aucun programme disponible pour ce pays";
+  applyFilter();
+  scrollToMin(ST.day === 0 ? now - 30 : 20 * 60, true);
+}
+function applyFilter(){
+  document.querySelectorAll("#g-grid .g-prog").forEach(b => b.classList.toggle("dim", ST.genre !== "all" && b.dataset.g !== ST.genre));
+  let shown = 0;
+  document.querySelectorAll("#g-picks .g-pick").forEach(b => { const ok = ST.genre === "all" || b.dataset.g === ST.genre; b.style.display = ok ? "" : "none"; shown += ok; });
+  $("g-picks-empty").style.display = shown || !document.querySelector("#g-picks .g-pick") ? "none" : "";
+}
+function scrollToMin(m, instant){
+  const sc = $("g-scroll"); sc.scrollTo({ left: Math.max(0, m / 60 * PX), behavior: instant ? "auto" : "smooth" });
+}
+function openDetail(p){
+  const now = ST.day === 0 ? nowMin() : -1, onAir = now >= p.start && now < p.end;
+  $("g-d-body").innerHTML = `
+    <div class="g-tag" style="--gc:${GENRES[p.g].c}">${GENRES[p.g].l}</div>
+    <h3>${esc(p.titre)}</h3>
+    ${p.sub ? `<div class="g-d-sub">${esc(p.sub)}</div>` : ""}
+    <div class="g-d-meta">${esc(p.ch.flag)} ${esc(p.ch.name)} · ${hm(p.start)} – ${hm(p.end)} · ${p.end - p.start} min${p.year ? " · " + esc(p.year) : ""}</div>
+    ${p.note != null ? `<div class="g-d-note">${stars(p.note)} <span>${p.real ? `note des spectateurs TMDB${p.votes ? " · " + Number(p.votes).toLocaleString("fr-FR") + " votes" : ""}` : "note des spectateurs (exemple, source prévue : TMDB)"}</span></div>` : ""}
+    ${p.resume ? `<p>${esc(p.resume)}</p>` : ""}
+    ${onAir && !p.ch.noStream ? `<button class="btn btn-play" id="g-d-play">▶&nbsp; Regarder maintenant</button>` : `<div class="g-d-later">${onAir ? "En cours de diffusion, mais aucun flux n'est disponible pour cette chaîne." : now > p.end ? "Programme terminé." : "Diffusion à " + hm(p.start) + (ST.day ? " (" + $("g-days").querySelector(".on").textContent.toLowerCase() + ")" : "") + "."}</div>`}`;
+  const b = $("g-d-play"); if (b) b.addEventListener("click", () => { closeDetail(); openPlayer(p.ch); });
+  $("g-detail").classList.add("open");
+}
+function closeDetail(){ $("g-detail").classList.remove("open"); }
+
+window.guideRoute = function(h){
+  const sec = $("guide-section");
+  if (h !== "#/programme"){ sec.style.display = "none"; return false; }
+  document.querySelectorAll("#nav-tabs a").forEach(a => a.classList.toggle("active", a.dataset.tab === "programme"));
+  [document.querySelector(".hero"), $("rows"), $("country-page"), $("search-section"), $("media-section"), $("map-section"), document.querySelector(".search-box")]
+    .forEach(el => el && (el.style.display = "none"));
+  document.querySelector("main").style.marginTop = "0";
+  sec.style.display = "block";
+  window.scrollTo(0, 0);
+  if (!CATALOG.length) return true;
+  if (!building) building = build();
+  building.then(render);
+  return true;
+};
+})();
+
+</script>
+</body>
+</html>
