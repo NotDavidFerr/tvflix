@@ -47,7 +47,7 @@ jobs:
         run: |
           cd epg
           npm run grab --- --channels=$GITHUB_WORKSPACE/work/tvflix.channels.xml \
-            --output=$GITHUB_WORKSPACE/work/guide.xml --days=2 --maxConnections=10 --timeout=20000
+            --output=$GITHUB_WORKSPACE/work/guide.xml --days=2 --maxConnections=8 --timeout=20000
 
       - name: Reprendre le cache des notes TMDB
         uses: actions/cache@v4

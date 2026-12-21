@@ -64,18 +64,29 @@ for (const [cc, list] of byCountry){
   selection[cc] = off.concat(rest.map(c => c.id)).slice(0, Math.max(PER, off.length));
 }
 
-// 4. Pour chaque chaîne, une seule source : celle qui couvre le plus de chaînes du pays (souvent la plus fiable)
+// 4. Pour chaque chaîne, jusqu'à 3 sources, de la plus sûre à la moins sûre (celle qui couvre le plus de chaînes
+//    du pays d'abord). Si la première source est bloquée ou vide, build-epg prendra la suivante.
+//    Les sources de secours reçoivent un identifiant à part (Chaine.fr@alt1, @alt2) pour ne pas mélanger les grilles.
+const SOURCES = 3;
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const lines = [];
 for (const [cc, ids] of Object.entries(selection)){
   const siteCount = new Map();
   for (const id of ids) for (const g of guidesBy.get(id)) siteCount.set(g.site, (siteCount.get(g.site) || 0) + 1);
   for (const id of ids){
-    const g = guidesBy.get(id).slice().sort((a, b) => (siteCount.get(b.site) - siteCount.get(a.site)) || (a.feed ? 1 : 0) - (b.feed ? 1 : 0))[0];
-    const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-    const xmltv = g.feed ? `${id}@${g.feed}` : id;
-    lines.push(`  <channel site="${esc(g.site)}" site_id="${esc(g.site_id)}" lang="${esc(g.lang || "")}" xmltv_id="${esc(xmltv)}">${esc(byId.get(id).name)}</channel>`);
+    const sorted = guidesBy.get(id).slice().sort((a, b) => (siteCount.get(b.site) - siteCount.get(a.site)) || (a.feed ? 1 : 0) - (b.feed ? 1 : 0));
+    const seen = new Set();
+    for (const g of sorted){
+      if (seen.has(g.site)) continue;
+      const k = seen.size;
+      seen.add(g.site);
+      const xmltv = k ? `${id}@alt${k}` : (g.feed ? `${id}@${g.feed}` : id);
+      lines.push(`  <channel site="${esc(g.site)}" site_id="${esc(g.site_id)}" lang="${esc(g.lang || "")}" xmltv_id="${esc(xmltv)}">${esc(byId.get(id).name)}</channel>`);
+      if (seen.size >= SOURCES) break;
+    }
   }
 }
+console.log(`${lines.length} demandes de grilles (avec les sources de secours)`);
 await fs.mkdir(OUT, { recursive: true });
 await fs.writeFile(path.join(OUT, "tvflix.channels.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<channels>\n${lines.join("\n")}\n</channels>\n`);
 await fs.writeFile(path.join(OUT, "selection.json"), JSON.stringify(selection));

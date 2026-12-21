@@ -92,19 +92,28 @@ const nameOf = new Map(channels.map(c => [c.id, c.name]));
 let xml = "";
 try { xml = await fs.readFile(XML, "utf8"); } catch { console.log("Pas de guide.xml : aucun programme récupéré cette nuit."); }
 const now = Date.now() / 1000, from = now - 12 * 3600;
-const progs = new Map();
-let total = 0;
+const progs = new Map(), bySrc = new Map();
+let total = 0, rescued = 0;
 for (const m of xml.matchAll(/<programme\b([^>]*)>([\s\S]*?)<\/programme>/g)){
   const attrs = Object.fromEntries([...m[1].matchAll(/(\w+)="([^"]*)"/g)].map(x => [x[1], x[2]]));
-  const id = dec(attrs.channel || "").split("@")[0];
+  const full = dec(attrs.channel || ""), id = full.split("@")[0];
+  const src = /@alt\d+$/.test(full) ? full.slice(full.lastIndexOf("@") + 1) : "main";
   const start = xmltvTime(attrs.start), stop = xmltvTime(attrs.stop);
   if (!id || !isFinite(start) || !isFinite(stop) || stop <= from || stop <= start) continue;
   const body = m[2], title = tag(body, "title");
   if (!title) continue;
   const cats = tags(body, "category"), year = (tag(body, "date").match(/\d{4}/) || [""])[0];
   const p = { start, stop, title, desc: tag(body, "desc").slice(0, 400), g: genreOf(cats, ""), sub: tag(body, "sub-title").slice(0, 120), year };
-  if (!progs.has(id)) progs.set(id, []);
-  progs.get(id).push(p); total++;
+  if (!bySrc.has(id)) bySrc.set(id, new Map());
+  const m2 = bySrc.get(id);
+  if (!m2.has(src)) m2.set(src, []);
+  m2.get(src).push(p);
+}
+// Une seule source par chaîne : celle qui a la grille la plus complète (la principale en cas d'égalité)
+for (const [id, m2] of bySrc){
+  const best = [...m2.entries()].sort((a, b) => b[1].length - a[1].length || (a[0] === "main" ? -1 : 1))[0];
+  progs.set(id, best[1]); total += best[1].length;
+  if (best[0] !== "main") rescued++;
 }
 for (const list of progs.values()){
   list.sort((a, b) => a.start - b.start);
@@ -143,4 +152,5 @@ for (const [cc, ids] of Object.entries(selection)){
   index.countries[cc] = have.length;
 }
 await fs.writeFile(path.join(OUT, "index.json"), JSON.stringify(index));
+console.log(`${rescued} chaînes sauvées par une source de secours`);
 console.log(`${total} programmes, ${Object.keys(index.countries).length} pays avec programmes → ${OUT}`);
