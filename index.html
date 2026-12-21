@@ -318,6 +318,20 @@
   .g-d-note .g-stars{font-size:16px}
   .g-d-note span:last-child{color:var(--muted);font-size:12px;margin-left:6px}
   #g-d-body p{color:#dfe1e6;line-height:1.6;margin-bottom:16px}
+  .g-rem{margin-top:12px}
+  .g-rem-btn{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer}
+  .g-rem-btn:hover{background:rgba(255,255,255,.18)}
+  .g-rem-btn.on{background:rgba(70,211,105,.15);border-color:rgba(70,211,105,.5)}
+  .g-rem-menu{display:none;margin-top:10px;padding:12px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+  .g-rem-menu.open{display:block}
+  .g-rem-menu p{margin:0 0 8px;font-size:13px;color:var(--muted)}
+  .g-rem-opts{display:flex;flex-wrap:wrap;gap:8px}
+  .g-rem-opts button,.g-rem-opts a{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:8px 14px;font-size:13px;text-decoration:none;cursor:pointer}
+  .g-rem-opts button:hover,.g-rem-opts a:hover{background:rgba(255,255,255,.16)}
+  .g-rem-cal{display:none;margin-top:10px}
+  .g-rem-cal.open{display:flex}
+  .g-rem-msg{margin-top:8px;font-size:13px;color:#46d369}
+  .g-rem-msg.err{color:#ffb4a8}
   .g-d-later{color:#c9cdd4;font-size:14px;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.05)}
   @media(prefers-reduced-motion:reduce){.g-pick{transition:none}}
   @media(max-width:760px){
@@ -921,6 +935,12 @@ function route(){
   if (window.guideRoute && window.guideRoute(h)) return;   // onglet Programme TV
   if (window.mapRoute && window.mapRoute(h)) return;       // onglet Carte du monde
   if (window.mediaRoute && window.mediaRoute(h)) return;   // onglets Films / Musique
+  if (h.startsWith("#/live/")){                            // lien direct vers une chaîne (rappels, agenda)
+    showHome();
+    const c = CATALOG.find(x => x.id === h.slice(7));
+    if (c) openPlayer(c);
+    return;
+  }
   if (h.startsWith("#/p/") && h.slice(4)) renderPage(h.slice(4));
   else showHome();
 }
@@ -1782,9 +1802,94 @@ function openDetail(p){
     ${p.resume ? `<p>${esc(p.resume)}</p>` : ""}
     ${onAir && !p.ch.noStream ? `<button class="btn btn-play" id="g-d-play">▶&nbsp; Regarder maintenant</button>` : `<div class="g-d-later">${onAir ? "En cours de diffusion, mais aucun flux n'est disponible pour cette chaîne." : now > p.end ? "Programme terminé." : "Diffusion à " + hm(p.start) + (ST.day ? " (" + $("g-days").querySelector(".on").textContent.toLowerCase() + ")" : "") + "."}</div>`}`;
   const b = $("g-d-play"); if (b) b.addEventListener("click", () => { closeDetail(); openPlayer(p.ch); });
+  const startMs = dayStart(ST.day) + p.start * 60000;
+  if (startMs > Date.now()) reminderUI(p, startMs, dayStart(ST.day) + p.end * 60000);
   $("g-detail").classList.add("open");
 }
 function closeDetail(){ $("g-detail").classList.remove("open"); }
+
+/* ---------- Bouton « Me rappeler » : notification 5 min avant, ou ajout à l'agenda ---------- */
+const REM_KEY = "tvflix-rappels";
+const dayStart = d => { const t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() + d); return t.getTime(); };
+const liveLink = ch => location.origin + location.pathname + (ch.noStream ? "#/programme" : "#/live/" + encodeURIComponent(ch.id));
+const remLoad = () => { try { return JSON.parse(localStorage.getItem(REM_KEY)) || []; } catch { return []; } };
+const remSave = l => localStorage.setItem(REM_KEY, JSON.stringify(l));
+const remKey = (p, at) => p.ch.id + "|" + at;
+const hhmm = ms => new Date(ms).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" });
+const jour = ms => new Date(ms).toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" });
+const niceMsg = (p, at, link) => `Installe-toi confortablement, prépare le pop-corn 🍿\n\n« ${p.titre} » commence à ${hhmm(at)} sur ${p.ch.name}.\n\n▶ Regarder directement : ${link}\n\nBon programme ! L'équipe TVFlix`;
+
+function reminderUI(p, at, end){
+  const box = document.createElement("div");
+  box.className = "g-rem";
+  const k = remKey(p, at);
+  box.innerHTML = `
+    <button class="g-rem-btn" type="button">🔔 Me rappeler</button>
+    <div class="g-rem-menu">
+      <p>Comment veux-tu qu'on te prévienne ?</p>
+      <div class="g-rem-opts">
+        <button type="button" data-a="notif">🔔 Notification 5 min avant</button>
+        <button type="button" data-a="cal">📅 Ajouter à mon agenda</button>
+      </div>
+      <div class="g-rem-opts g-rem-cal">
+        <a target="_blank" rel="noopener" data-c="google">Google Agenda</a>
+        <a target="_blank" rel="noopener" data-c="outlook">Outlook</a>
+        <a data-c="ics">Apple / autre (.ics)</a>
+      </div>
+      <div class="g-rem-msg" hidden></div>
+    </div>`;
+  $("g-d-body").appendChild(box);
+  const btn = box.querySelector(".g-rem-btn"), menu = box.querySelector(".g-rem-menu"), msg = box.querySelector(".g-rem-msg");
+  const say = (t, err) => { msg.hidden = false; msg.textContent = t; msg.classList.toggle("err", !!err); };
+  const refresh = () => { const on = remLoad().some(r => r.k === k); btn.classList.toggle("on", on); btn.textContent = on ? "✅ Rappel prévu (cliquer pour gérer)" : "🔔 Me rappeler"; };
+  refresh();
+  btn.addEventListener("click", () => menu.classList.toggle("open"));
+
+  // Liens d'agenda
+  const link = liveLink(p.ch), title = `📺 ${p.titre} sur ${p.ch.name}`, body = niceMsg(p, at, link);
+  const z = ms => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const q = o => Object.entries(o).map(([a, b]) => a + "=" + encodeURIComponent(b)).join("&");
+  box.querySelector('[data-c="google"]').href = "https://calendar.google.com/calendar/render?" + q({ action:"TEMPLATE", text:title, dates:z(at) + "/" + z(end), details:body, location:link });
+  box.querySelector('[data-c="outlook"]').href = "https://outlook.live.com/calendar/0/deeplink/compose?" + q({ path:"/calendar/action/compose", rru:"addevent", subject:title, startdt:new Date(at).toISOString(), enddt:new Date(end).toISOString(), body, location:link });
+  const icsEsc = t => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TVFlix//Rappel//FR", "BEGIN:VEVENT",
+    "UID:" + k.replace(/[^\w.-]/g, "") + "@tvflix", "DTSTAMP:" + z(Date.now()), "DTSTART:" + z(at), "DTEND:" + z(end),
+    "SUMMARY:" + icsEsc(title), "DESCRIPTION:" + icsEsc(body), "URL:" + link, "LOCATION:" + icsEsc(link),
+    "BEGIN:VALARM", "TRIGGER:-PT5M", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(title), "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const icsA = box.querySelector('[data-c="ics"]');
+  icsA.href = URL.createObjectURL(new Blob([ics], { type:"text/calendar" }));
+  icsA.download = "tvflix-" + p.titre.replace(/[^\w\u00C0-\u017F-]+/g, "-").slice(0, 40) + ".ics";
+
+  box.querySelector('[data-a="cal"]').addEventListener("click", () => { box.querySelector(".g-rem-cal").classList.toggle("open"); msg.hidden = true; });
+  box.querySelector('[data-a="notif"]').addEventListener("click", async () => {
+    let list = remLoad();
+    if (list.some(r => r.k === k)){ remSave(list.filter(r => r.k !== k)); refresh(); say("Rappel annulé."); return; }
+    if (!("Notification" in window)){ say("Ton navigateur ne sait pas afficher de notifications. Utilise plutôt l'ajout à l'agenda 📅", true); return; }
+    const perm = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
+    if (perm !== "granted"){ say("Les notifications sont bloquées pour ce site. Autorise-les dans ton navigateur, ou utilise l'agenda 📅", true); return; }
+    list = remLoad(); list.push({ k, at, ch:p.ch.id, chName:p.ch.name, noStream:!!p.ch.noStream, titre:p.titre });
+    remSave(list); refresh(); remSchedule();
+    say(`C'est noté ! Notification le ${jour(at - 3e5)} à ${hhmm(at - 3e5)}. Garde un onglet TVFlix ouvert (même en arrière-plan) pour la recevoir.`);
+  });
+}
+
+// Vérifie les rappels toutes les 20 secondes, tant qu'un onglet TVFlix est ouvert
+function remSchedule(){
+  const now = Date.now(), list = remLoad(), keep = [];
+  for (const r of list){
+    if (now >= r.at - 3e5){
+      if (now < r.at + 15 * 60000 && "Notification" in window && Notification.permission === "granted"){
+        const n = new Notification(`📺 ${r.titre} commence dans ${Math.max(0, Math.round((r.at - now) / 60000))} min !`, {
+          body:`Sur ${r.chName}. Installe-toi, prépare le pop-corn 🍿 Clique ici pour regarder.`, tag:r.k, requireInteraction:true });
+        n.onclick = () => { window.focus(); location.hash = r.noStream ? "#/programme" : "#/live/" + encodeURIComponent(r.ch); n.close(); };
+      }
+    } else keep.push(r);
+  }
+  if (keep.length !== list.length) remSave(keep);
+}
+remSchedule();
+setInterval(remSchedule, 20000);
 
 window.guideRoute = function(h){
   const sec = $("guide-section");
