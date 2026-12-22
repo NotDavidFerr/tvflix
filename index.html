@@ -333,6 +333,10 @@
   .g-rem-msg{margin-top:8px;font-size:13px;color:#46d369}
   .g-rem-msg.err{color:#ffb4a8}
   .g-d-later{color:#c9cdd4;font-size:14px;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.05)}
+  .g-chw{position:sticky;left:0;z-index:3;flex:none;width:var(--gch);display:flex;background:#15151c;border-right:1px solid rgba(255,255,255,.08)}
+  .g-chw .g-ch{position:static;width:auto;flex:1;min-width:0;border-right:0;padding-right:4px}
+  .g-chw .heart{align-self:center;margin-right:4px}
+  .g-controls select.off{opacity:.55}
   @media(prefers-reduced-motion:reduce){.g-pick{transition:none}}
   @media(max-width:760px){
     #guide-section{padding-top:112px;--gch:120px}
@@ -341,8 +345,34 @@
     #g-picks{padding-left:16px;padding-right:16px;scroll-padding-inline:16px}
     #g-scroll{margin:0 16px}
     .g-jump{margin-left:0}
-    .g-ch img,.g-ch .g-flag{display:none}
+    .g-ch img,.g-ch .g-flag,.g-chw .g-ch i{display:none}
   }
+
+  /* ===== MES CHAÎNES (favoris) & VUES RÉCEMMENT ===== */
+  .heart{flex:none;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;border-radius:50%;color:#c9cdd4;cursor:pointer;transition:color .2s,background .2s}
+  .heart svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;pointer-events:none}
+  .heart:hover,.heart:focus-visible{color:#fff;background:rgba(255,255,255,.12)}
+  .heart:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+  .heart.on{color:#ff3b46}
+  .heart.on svg{fill:currentColor}
+  .card-info .heart{margin:-7px -4px -7px auto}
+  .player-top .heart{width:38px;height:38px;margin-left:auto;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2)}
+  .player-top .heart svg{width:20px;height:20px}
+  .player-top .heart + .close-btn{margin-left:0}
+  .my-hint{margin:0 48px;padding:16px 18px;border:1px dashed rgba(255,255,255,.2);border-radius:var(--radius);background:rgba(22,22,29,.85);color:#c9cdd4;font-size:14px;line-height:1.5}
+  .my-hint svg{width:16px;height:16px;vertical-align:-3px;fill:none;stroke:#ff3b46;stroke-width:2}
+  .see-all.btn-like{background:none;border:0;font-family:inherit}
+  .card.mine{width:240px}
+  .nn{padding:0 11px 12px;font-size:12px;line-height:1.35;min-height:66px}
+  .nn b,.nn span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nn b{font-size:13px}
+  .nn span{color:var(--muted)}
+  .nn .nn-bar{height:3px;margin:6px 0 7px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+  .nn .nn-bar i{display:block;height:100%;background:var(--red)}
+  #toast{position:fixed;left:50%;bottom:24px;z-index:150;transform:translateX(-50%);display:none;align-items:center;gap:14px;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:10px;background:#26262f;border:1px solid rgba(255,255,255,.18);box-shadow:0 12px 34px rgba(0,0,0,.6);font-size:14px}
+  #toast.open{display:flex}
+  #toast button{background:none;border:0;color:#fff;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px}
+  @media(max-width:760px){.my-hint{margin:0 16px}.card.mine{width:210px}}
 
 </style>
 </head>
@@ -417,6 +447,7 @@
     <div class="g-source" id="g-source" style="display:none"></div>
     <div class="g-sample" id="g-sample"><b>Maquette.</b> Les programmes et les notes affichés sont des exemples inventés. Les vrais programmes viendront du guide iptv-org, et les notes de la base TMDB.</div>
     <div class="g-controls">
+      <button class="chip" id="g-mine" type="button" aria-pressed="false">❤ Mes chaînes</button>
       <select id="g-country" aria-label="Pays"></select>
       <span class="g-sep"></span>
       <span id="g-days" class="m-filters" style="padding:0"></span>
@@ -485,6 +516,8 @@
   <div class="g-d-box"><button class="close-btn" id="g-close" title="Fermer (Échap)">✕</button><div id="g-d-body"></div></div>
 </div>
 
+<div id="toast" role="status"><span id="toast-txt"></span><button type="button" id="toast-undo">Annuler</button></div>
+
 <div class="m-overlay" id="m-overlay">
   <div class="m-box">
     <div class="player-top">
@@ -504,6 +537,7 @@
         <h3 id="p-name">Chaîne</h3>
         <div class="t-cat" id="p-cat"></div>
       </div>
+      <button class="heart" id="p-heart" type="button"></button>
       <button class="close-btn" onclick="closePlayer()" title="Fermer (Échap)">✕</button>
     </div>
     <div class="p-warn" id="p-warn"></div>
@@ -811,6 +845,138 @@ function runHealthChecks(channels, front = false){
   healthPump();
 }
 
+/* ============================================================
+   MES CHAÎNES (favoris) et VUES RÉCEMMENT
+   Tout est enregistré dans le navigateur du visiteur (localStorage) :
+   pas de compte, rien n'est envoyé sur Internet.
+============================================================ */
+const FAV_KEY = "tvflix-favoris", RECENT_KEY = "tvflix-recents", RECENT_MAX = 12;
+const escH = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const HEART_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.4 3.5 9.2A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.8c0 6.2-8.5 11.3-8.5 11.3z"/></svg>`;
+function readIds(key){
+  try { const l = JSON.parse(localStorage.getItem(key)); return Array.isArray(l) ? l.filter(x => typeof x === "string") : []; }
+  catch (_) { return []; }
+}
+function writeIds(key, ids){
+  try { localStorage.setItem(key, JSON.stringify(ids)); return true; } catch (_) { return false; }   // navigation privée, stockage plein…
+}
+// Une chaîne disparue du catalogue n'est pas affichée, mais reste enregistrée au cas où elle reviendrait.
+const channelsOf = key => readIds(key).map(id => CATALOG.find(c => c.id === id)).filter(Boolean);
+const isFav = id => readIds(FAV_KEY).includes(id);
+
+function heartHTML(ch){
+  return `<button type="button" class="heart" data-fav="${escH(ch.id)}">${HEART_SVG}</button>`;
+}
+function paintHearts(root = document){
+  const favs = new Set(readIds(FAV_KEY));
+  root.querySelectorAll(".heart[data-fav]").forEach(b => {
+    const on = favs.has(b.dataset.fav);
+    const label = on ? "Retirer de Mes chaînes" : "Ajouter à Mes chaînes";
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on);
+    b.setAttribute("aria-label", label);
+    b.title = label;
+  });
+}
+function bindHearts(root){
+  root.querySelectorAll(".heart[data-fav]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); toggleFav(b.dataset.fav); }));
+  paintHearts(root);
+}
+function toggleFav(id){
+  const before = readIds(FAV_KEY), had = before.includes(id);
+  const name = (CATALOG.find(c => c.id === id) || { name:"Chaîne" }).name;
+  if (!writeIds(FAV_KEY, had ? before.filter(x => x !== id) : [...before, id])){
+    toast("Votre navigateur ne permet pas d'enregistrer vos chaînes (navigation privée ?).");
+    return;
+  }
+  favsChanged();
+  toast(had ? `« ${name} » retirée de Mes chaînes` : `« ${name} » ajoutée à Mes chaînes`,
+    had ? () => { writeIds(FAV_KEY, before); favsChanged(); } : null);
+}
+function favsChanged(){ paintHearts(); renderMyRows(); }
+
+let toastTimer = null;
+function toast(text, undo){
+  const box = document.getElementById("toast"), btn = document.getElementById("toast-undo");
+  document.getElementById("toast-txt").textContent = text;
+  btn.style.display = undo ? "" : "none";
+  btn.onclick = () => { box.classList.remove("open"); if (undo) undo(); };
+  box.classList.add("open");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.classList.remove("open"), undo ? 6000 : 2500);
+}
+
+/* Les deux rangées personnelles, en haut de l'onglet TV en direct */
+function renderMyRows(){
+  const box = document.getElementById("my-rows");
+  if (!box) return;
+  const favs = channelsOf(FAV_KEY), recents = channelsOf(RECENT_KEY);
+  const scrolls = [...box.querySelectorAll(".carousel")].map(c => [c.dataset.my, c.scrollLeft]);
+  const row = (k, title, list, action, cards) => `
+    <div class="row">
+      <div class="row-head"><h2>${title}</h2><span class="count">${list.length} chaîne${list.length > 1 ? "s" : ""}</span>${action}</div>
+      <div class="carousel-wrap">
+        <button class="arrow left" data-dir="-1" aria-label="Précédent">❮</button>
+        <div class="carousel" data-my="${k}">${cards}</div>
+        <button class="arrow right" data-dir="1" aria-label="Suivant">❯</button>
+      </div>
+    </div>`;
+  box.innerHTML = (favs.length
+    ? row("fav", "❤️ Mes chaînes", favs, `<button type="button" class="see-all btn-like" id="my-guide">Voir leur programme ›</button>`,
+        favs.map((ch, ci) => cardHTML(ch, ci, true)).join(""))
+    : `<div class="row"><div class="row-head"><h2>❤️ Mes chaînes</h2></div>
+        <div class="my-hint">Cliquez sur le cœur ${HEART_SVG} d'une chaîne pour la retrouver ici à chaque visite. Sans compte : tout reste dans votre navigateur.</div></div>`)
+    + (recents.length
+    ? row("recent", "🕘 Vues récemment", recents, `<button type="button" class="see-all btn-like" id="my-clear">Effacer</button>`,
+        recents.map((ch, ci) => cardHTML(ch, ci)).join(""))
+    : "");
+  box.querySelectorAll(".carousel").forEach(car => {
+    bindCardEvents(car, car.dataset.my === "fav" ? favs : recents);
+    car.scrollLeft = (scrolls.find(x => x[0] === car.dataset.my) || [0, 0])[1];
+  });
+  box.querySelectorAll(".arrow").forEach(b => b.addEventListener("click", () => {
+    const car = b.parentElement.querySelector(".carousel");
+    car.scrollBy({ left: (+b.dataset.dir) * car.clientWidth * 0.8, behavior:"smooth" });
+  }));
+  const guide = document.getElementById("my-guide"), clear = document.getElementById("my-clear");
+  if (guide) guide.addEventListener("click", () => { location.hash = "#/programme/mes-chaines"; });
+  if (clear) clear.addEventListener("click", () => {
+    const before = readIds(RECENT_KEY);
+    writeIds(RECENT_KEY, []); renderMyRows();
+    toast("Chaînes vues récemment effacées", () => { writeIds(RECENT_KEY, before); renderMyRows(); });
+  });
+  fillNowNext();
+  runHealthChecks([...favs, ...recents], true);
+}
+
+/* « En ce moment / Ensuite » sous chaque favori, d'après les vrais programmes uniquement */
+async function fillNowNext(){
+  const favs = channelsOf(FAV_KEY);
+  if (!favs.length || !window.epgNowNext) return;
+  const info = await window.epgNowNext(favs);
+  const at = s => new Date(s * 1000).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" });
+  document.querySelectorAll("#my-rows .nn").forEach(el => {
+    if (!info){ el.style.display = "none"; return; }   // aucun programme publié (page ouverte en local)
+    const { cur, next } = info.get(el.dataset.nn) || {};
+    if (!cur && !next){ el.innerHTML = "<span>Programme non disponible</span>"; return; }
+    const pct = cur ? Math.round((Date.now() / 1000 - cur[0]) / (cur[1] - cur[0]) * 100) : 0;
+    el.innerHTML = (cur ? `<b title="${escH(cur[2])}">${escH(cur[2])}</b><div class="nn-bar"><i style="width:${pct}%"></i></div>` : "")
+      + (next ? `<span title="${escH(next[2])}">${at(next[0])} · ${escH(next[2])}</span>` : `<span>Jusqu'à ${at(cur[1])}</span>`);
+  });
+}
+setInterval(() => { if (!document.hidden) fillNowNext(); }, 60000);
+
+// Une chaîne entre dans « Vues récemment » quand l'image démarre vraiment, pas si le flux est en panne.
+video.addEventListener("playing", () => {
+  if (!currentCh) return;
+  const ids = readIds(RECENT_KEY);
+  if (ids[0] === currentCh.id) return;
+  writeIds(RECENT_KEY, [currentCh.id, ...ids.filter(x => x !== currentCh.id)].slice(0, RECENT_MAX));
+  renderMyRows();
+});
+// Favoris modifiés dans un autre onglet du navigateur
+window.addEventListener("storage", e => { if (e.key === FAV_KEY || e.key === RECENT_KEY) favsChanged(); });
+
 /* ---------- Rendu des cartes ---------- */
 function geoBadgeHTML(ch){
   if (!ch.geo) return "";
@@ -819,13 +985,13 @@ function geoBadgeHTML(ch){
     return `<span class="geo-badge ok">✅ Disponible chez vous</span>`;
   return `<span class="geo-badge blocked">🔒 Réservé ${ch.flag}</span>`;
 }
-function cardHTML(ch, ci){
+function cardHTML(ch, ci, mine = false){
   const bg = `background:linear-gradient(135deg,#2a2a36,#101018)`;
   const visual = ch.logo
-    ? `<img src="${ch.logo}" loading="lazy" alt="${ch.name}" onerror="this.outerHTML='<div class=\\'fallback\\'><span class=\\'flag\\'>${ch.flag}</span><span class=\\'ch-name\\'>${ch.name.replace(/"/g,"&quot;")}</span></div>'">`
+    ? `<img src="${ch.logo}" loading="lazy" alt="${ch.name}" onerror="this.outerHTML='<div class=\\'fallback\\'><span class=\\'flag\\'>${ch.flag}</span><span class=\\'ch-name\\'>${ch.name.replace(/"/g,"&quot;").replace(/'/g,"\\'")}</span></div>'">`
     : `<div class="fallback"><span class="flag">${ch.flag}</span><span class="ch-name">${ch.name}</span></div>`;
   return `
-  <div class="card" data-id="${ch.id}" data-ci="${ci}" data-search="${(ch.name+" "+ch.countryName+" "+ch.categories.join(" ")).toLowerCase()}">
+  <div class="card${mine ? " mine" : ""}" data-id="${ch.id}" data-ci="${ci}" data-search="${(ch.name+" "+ch.countryName+" "+ch.categories.join(" ")).toLowerCase()}">
     <div class="card-visual" style="${ch.logo ? "background:#0d0d13" : bg}">
       ${visual}
       <span class="live-badge"><i></i>EN DIRECT</span>
@@ -835,8 +1001,10 @@ function cardHTML(ch, ci){
     </div>
     <div class="card-info">
       <span class="country-link" data-cc="${ch.country}" title="Voir toutes les chaînes de ${ch.countryName}">${ch.flag} ${ch.countryName}</span>
+      ${heartHTML(ch)}
       <span class="play-ic">▶</span>
     </div>
+    ${mine ? `<div class="nn" data-nn="${escH(ch.id)}"></div>` : ""}
   </div>`;
 }
 function bindCardEvents(container, list){
@@ -845,10 +1013,11 @@ function bindCardEvents(container, list){
     e.stopPropagation();
     if (el.dataset.cc) location.hash = "#/p/c:" + el.dataset.cc;
   }));
+  bindHearts(container);
 }
 
 function renderRows(){
-  document.getElementById("rows").innerHTML = rows.map(row => {
+  document.getElementById("rows").innerHTML = `<div id="my-rows"></div>` + rows.map(row => {
     const count = row.total > row.channels.length
       ? `${row.channels.length} / ${row.total} chaînes`
       : `${row.total} chaînes`;
@@ -878,6 +1047,7 @@ function renderRows(){
     const car = document.querySelector(`.carousel-wrap [data-ri="${row.key}"]`).parentElement.querySelector(".carousel");
     bindCardEvents(car, row.channels);
   });
+  renderMyRows();
 }
 
 /* ---------- Pages pays / catégorie ---------- */
@@ -973,6 +1143,10 @@ function openPlayer(ch){
   const pLogo = document.getElementById("p-logo");
   if (ch.logo){ pLogo.src = ch.logo; pLogo.style.display = "block"; } else pLogo.style.display = "none";
 
+  const pHeart = document.getElementById("p-heart");
+  pHeart.dataset.fav = ch.id;
+  paintHearts(pHeart.parentElement);
+
   const pw = document.getElementById("p-warn");
   pw.className = "p-warn";
   if (ch.geo && VISITOR_CC && VISITOR_CC !== ch.country){
@@ -1034,6 +1208,9 @@ function destroyHls(){ if (hls){ hls.destroy(); hls = null; } video.removeAttrib
 function closePlayer(){ destroyHls(); document.getElementById("overlay").classList.remove("open"); document.body.style.overflow = ""; }
 document.getElementById("overlay").addEventListener("click", e => { if (e.target === e.currentTarget) closePlayer(); });
 
+document.getElementById("p-heart").innerHTML = HEART_SVG;
+document.getElementById("p-heart").addEventListener("click", e => toggleFav(e.currentTarget.dataset.fav));
+
 /* ---------- Contrôles ---------- */
 const playBtn = document.getElementById("btn-play"), muteBtn = document.getElementById("btn-mute");
 playBtn.addEventListener("click", () => video.paused ? video.play() : video.pause());
@@ -1054,7 +1231,7 @@ document.getElementById("btn-fs").addEventListener("click", () => {
 document.addEventListener("keydown", e => {
   if (!document.getElementById("overlay").classList.contains("open")) return;
   if (e.key === "Escape") closePlayer();
-  else if (e.key === " "){ e.preventDefault(); playBtn.click(); }
+  else if (e.key === " " && !e.target.closest(".heart, #toast")){ e.preventDefault(); playBtn.click(); }
   else if (e.key.toLowerCase() === "m") toggleMute();
   else if (e.key.toLowerCase() === "f") document.getElementById("btn-fs").click();
 });
@@ -1655,7 +1832,7 @@ function makeDay(ch, dayKey){
 const hm = m => String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 const stars = n => n == null ? "" : `<span class="g-stars" title="Note sur 10 (exemple)">★ ${n.toFixed(1).replace(".", ",")}</span>`;
 
-let ST = { cc:null, day:0, genre:"all", data:[], built:false };
+let ST = { mine:false, cc:null, day:0, genre:"all", data:[], built:false };
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 
 function guideChannels(cc){
@@ -1673,7 +1850,8 @@ function countryOptions(){
 function frName(cc){ try { return new Intl.DisplayNames(["fr"], { type:"region" }).of(cc === "UK" ? "GB" : cc); } catch (e) { return cc; } }
 
 /* ---------- Vraies données : data/epg/*.json (produits chaque nuit par scripts/build-epg.mjs) ---------- */
-let REAL = null, building = null;
+let REAL = null, building = null, indexP = null;
+const getIndex = () => indexP || (indexP = loadIndex());
 const REAL_CACHE = new Map();
 async function loadIndex(){
   try {
@@ -1699,8 +1877,29 @@ function realRows(d){
   });
 }
 
+// Programmes des chaînes favorites, prises dans les fichiers de leurs pays respectifs
+async function loadMine(){
+  const favs = channelsOf(FAV_KEY), progs = {};
+  await Promise.all([...new Set(favs.map(c => c.country))].filter(cc => REAL.countries[cc]).map(async cc => {
+    const d = await loadCountry(cc);
+    if (d) for (const c of favs) if (d.progs[c.id]) progs[c.id] = d.progs[c.id];
+  }));
+  return { channels:favs, progs };
+}
+// Pour la rangée « Mes chaînes » : id → { cur, next }, ou null si aucun vrai programme n'est publié
+window.epgNowNext = async function(list){
+  const idx = await getIndex(), now = Date.now() / 1000, out = new Map();
+  if (!idx) return null;
+  await Promise.all(list.map(async ch => {
+    const d = idx.countries[ch.country] ? await loadCountry(ch.country) : null;
+    const progs = (d && d.progs[ch.id]) || [];
+    out.set(ch.id, { cur: progs.find(p => p[0] <= now && now < p[1]), next: progs.find(p => p[0] > now) });
+  }));
+  return out;
+};
+
 async function build(){
-  REAL = await loadIndex();
+  REAL = await getIndex();
   const opts = (REAL ? Object.keys(REAL.countries) : countryOptions()).sort((a, b) => frName(a).localeCompare(frName(b), "fr"));
   if (REAL){
     $("g-sample").style.display = "none";
@@ -1712,7 +1911,8 @@ async function build(){
   if (!ST.cc) ST.cc = opts.includes(VISITOR_CC) ? VISITOR_CC : (opts.includes("FR") ? "FR" : opts[0]);
   $("g-country").innerHTML = opts.map(cc => `<option value="${esc(cc)}">${esc(frName(cc))}</option>`).join("");
   $("g-country").value = ST.cc;
-  $("g-country").addEventListener("change", e => { ST.cc = e.target.value; render(); });
+  $("g-country").addEventListener("change", e => { ST.cc = e.target.value; if (ST.mine) location.hash = "#/programme"; else render(); });
+  $("g-mine").addEventListener("click", () => { location.hash = ST.mine ? "#/programme" : "#/programme/mes-chaines"; });
   $("g-days").innerHTML = [0, 1, 2].map(d => {
     const dt = new Date(); dt.setDate(dt.getDate() + d);
     const l = d === 0 ? "Aujourd'hui" : d === 1 ? "Demain" : dt.toLocaleDateString("fr-FR", { weekday:"long" });
@@ -1734,15 +1934,25 @@ async function build(){
 
 async function render(){
   const tok = ST.tok = Math.random();
-  if (REAL && REAL.countries[ST.cc]){
+  $("g-mine").classList.toggle("on", ST.mine);
+  $("g-mine").setAttribute("aria-pressed", ST.mine);
+  $("g-country").classList.toggle("off", ST.mine);
+  if (ST.mine && REAL){
+    $("g-count").textContent = "Chargement…";
+    const d = await loadMine();
+    if (tok !== ST.tok) return;
+    ST.data = realRows(d);
+  } else if (!ST.mine && REAL && REAL.countries[ST.cc]){
     $("g-count").textContent = "Chargement…";
     const d = await loadCountry(ST.cc);
     if (tok !== ST.tok) return;
     ST.data = d ? realRows(d) : [];
   } else {
     const dayKey = new Date(Date.now() + ST.day * 864e5).toDateString();
-    ST.data = guideChannels(ST.cc).map(ch => ({ ch, progs: makeDay(ch, dayKey) }));
+    ST.data = (ST.mine ? channelsOf(FAV_KEY) : guideChannels(ST.cc)).map(ch => ({ ch, progs: makeDay(ch, dayKey) }));
   }
+  const noFav = ST.mine && !ST.data.length;
+  $("g-scroll").style.display = noFav ? "none" : "";
   const now = ST.day === 0 ? nowMin() : -1;
   // À ne pas manquer ce soir : films, séries, docs, sport entre 20h30 et 22h, mieux notés d'abord
   const picks = ST.data.flatMap(r => r.progs).filter(p => p.start >= 1230 && p.start <= 1320 && ["film","serie","doc","sport"].includes(p.g))
@@ -1753,22 +1963,23 @@ async function render(){
       <span class="g-pick-top"><span class="g-tag">${GENRES[p.g].l}</span>${stars(p.note)}</span>
       <b>${esc(p.titre)}</b>
       <span class="g-pick-sub">${hm(p.start)} · ${esc(p.ch.name)}</span>
-    </button>`).join("") || `<div class="m-msg">Rien de marquant ce soir.</div>`;
+    </button>`).join("") || `<div class="m-msg" style="padding:6px 0">${noFav ? "Vous n'avez pas encore de chaîne favorite. Cliquez sur le cœur d'une chaîne pour voir son programme ici." : "Rien de marquant ce soir."}</div>`;
   // Grille horaire
   const head = Array.from({ length:24 }, (_, h) => `<div class="g-hour" style="left:${h * PX}px">${String(h).padStart(2,"0")}:00</div>`).join("");
   const rows = ST.data.map(({ ch, progs }) => {
     const cur = progs.find(p => now >= p.start && now < p.end);
     const logo = ch.logo ? `<img src="${esc(ch.logo)}" alt="" loading="lazy">` : `<span class="g-flag">${esc(ch.flag)}</span>`;
     return `<div class="g-row">
-      <button class="g-ch" data-id="${esc(ch.id)}" ${ch.noStream ? 'disabled title="Pas de flux disponible pour cette chaîne"' : `title="Regarder ${esc(ch.name)} en direct"`}>${logo}<span><b>${esc(ch.name)}</b>${cur ? `<small>${esc(cur.titre)}</small>` : ""}</span>${ch.noStream ? "" : "<i>▶</i>"}</button>
+      <div class="g-chw"><button class="g-ch" data-id="${esc(ch.id)}" ${ch.noStream ? 'disabled title="Pas de flux disponible pour cette chaîne"' : `title="Regarder ${esc(ch.name)} en direct"`}>${logo}<span><b>${esc(ch.name)}</b>${cur ? `<small>${esc(cur.titre)}</small>` : ""}</span>${ch.noStream ? "" : "<i>▶</i>"}</button>${ch.noStream ? "" : heartHTML(ch)}</div>
       <div class="g-line">${progs.length ? "" : '<span class="g-none">Programme indisponible pour ce jour</span>'}${progs.map(p => {
         const w = (p.end - p.start) / 60 * PX, onAir = now >= p.start && now < p.end;
         return `<button class="g-prog${onAir ? " live" : ""}" data-k="${all.indexOf(p)}" data-g="${p.g}" style="left:${p.start / 60 * PX}px;width:${Math.max(w - 3, 20)}px;--gc:${GENRES[p.g].c}">
           <span class="g-time">${hm(p.start)}${onAir ? ' <em>En cours</em>' : ""}</span><b>${esc(p.titre)}</b>${w > 140 ? `<span class="g-meta">${GENRES[p.g].l} ${stars(p.note)}</span>` : ""}</button>`;
       }).join("")}</div></div>`;
   }).join("");
-  $("g-grid").innerHTML = `<div class="g-row g-head"><div class="g-ch g-corner">${esc(frName(ST.cc))}</div><div class="g-line">${head}${now >= 0 ? `<div class="g-nowline" style="left:${now / 60 * PX}px"><span>${hm(now)}</span></div>` : ""}</div></div>${rows}
+  $("g-grid").innerHTML = `<div class="g-row g-head"><div class="g-ch g-corner">${ST.mine ? "Mes chaînes" : esc(frName(ST.cc))}</div><div class="g-line">${head}${now >= 0 ? `<div class="g-nowline" style="left:${now / 60 * PX}px"><span>${hm(now)}</span></div>` : ""}</div></div>${rows}
     ${now >= 0 ? `<div class="g-nowbar" style="left:calc(var(--gch) + ${now / 60 * PX}px)"></div>` : ""}`;
+  bindHearts($("g-grid"));
   const open = el => openDetail(all[+el.dataset.k]);
   document.querySelectorAll("#g-grid .g-prog, #g-picks .g-pick").forEach(b => b.addEventListener("click", () => open(b)));
   document.querySelectorAll("#g-grid .g-ch[data-id]").forEach(b => b.addEventListener("click", () => { const c = CATALOG.find(x => x.id === b.dataset.id); if (c) openPlayer(c); }));
@@ -1778,7 +1989,7 @@ async function render(){
     s.textContent = (CATALOG.find(c => c.id === img.closest(".g-ch").dataset.id) || {}).flag || "📺";
     img.replaceWith(s);
   }, { once:true }));
-  $("g-count").textContent = ST.data.length ? `${ST.data.length} chaînes` + (REAL && REAL.countries[ST.cc] ? "" : " (exemple)") : "Aucun programme disponible pour ce pays";
+  $("g-count").textContent = noFav ? "" : ST.data.length ? `${ST.data.length} chaîne${ST.data.length > 1 ? "s" : ""}` + (REAL && (ST.mine || REAL.countries[ST.cc]) ? "" : " (exemple)") : "Aucun programme disponible pour ce pays";
   applyFilter();
   scrollToMin(ST.day === 0 ? now - 30 : 20 * 60, true);
 }
@@ -1893,13 +2104,16 @@ setInterval(remSchedule, 20000);
 
 window.guideRoute = function(h){
   const sec = $("guide-section");
-  if (h !== "#/programme"){ sec.style.display = "none"; return false; }
+  const m = h.match(/^#\/programme(\/mes-chaines)?$/);
+  if (!m){ sec.style.display = "none"; return false; }
   document.querySelectorAll("#nav-tabs a").forEach(a => a.classList.toggle("active", a.dataset.tab === "programme"));
   [document.querySelector(".hero"), $("rows"), $("country-page"), $("search-section"), $("media-section"), $("map-section"), document.querySelector(".search-box")]
     .forEach(el => el && (el.style.display = "none"));
   document.querySelector("main").style.marginTop = "0";
+  const wasHidden = sec.style.display !== "block";
   sec.style.display = "block";
-  window.scrollTo(0, 0);
+  if (wasHidden) window.scrollTo(0, 0);
+  ST.mine = !!m[1];
   if (!CATALOG.length) return true;
   if (!building) building = build();
   building.then(render);
