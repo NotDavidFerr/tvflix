@@ -17,6 +17,13 @@ Site de chaînes de télévision du monde entier, de films et de musique libres 
 - Ouvert depuis l'ordinateur (double-clic sur `index.html`), l'onglet Programme TV affiche la **maquette** : programmes d'exemple.
 - Une fois en ligne sur GitHub Pages, il affiche les **vrais programmes**, mis à jour chaque nuit.
 
+## Mes chaînes et Vues récemment
+
+- Le cœur d'une chaîne l'ajoute à la rangée « Mes chaînes », en haut de l'onglet TV en direct, avec le programme en cours et le suivant.
+- Dans le Programme TV, le bouton « ❤ Mes chaînes » n'affiche que ces chaînes, tous pays confondus.
+- « Vues récemment » garde les 12 dernières chaînes dont l'image a vraiment démarré.
+- Tout est enregistré dans le navigateur du visiteur (`localStorage`, clés `tvflix-favoris` et `tvflix-recents`) : pas de compte, mais les favoris ne passent pas d'un appareil à l'autre.
+
 ## Mise en ligne (une seule fois)
 
 1. Créer un compte gratuit sur GitHub, puis un dépôt **public** nommé `tvflix` et y mettre ces fichiers.
