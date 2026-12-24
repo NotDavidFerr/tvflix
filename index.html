@@ -1748,13 +1748,14 @@ const MAIN = {
 
 /* ---------- THÈMES ----------
    L'annuaire n'a que des étiquettes libres, souvent en anglais : chaque
-   thème en regroupe plusieurs. « ids » ajoute des radios à la main. */
+   thème en regroupe plusieurs. « ids » ajoute des radios à la main,
+   « not » écarte celles qui portent une étiquette hors sujet. */
 const THEMES = [
   { k:"infos",     l:"Infos",               e:"📰", c:"#c2410c", tags:["news", "information", "news talk", "noticias"] },
   { k:"pop",       l:"Pop & tubes",         e:"🎤", c:"#be185d", tags:["pop", "top 40", "hits"] },
   { k:"rock",      l:"Rock",                e:"🎸", c:"#b91c1c", tags:["rock", "classic rock", "alternative rock"] },
   { k:"jazz",      l:"Jazz",                e:"🎷", c:"#a16207", tags:["jazz", "smooth jazz"] },
-  { k:"classique", l:"Classique",           e:"🎻", c:"#7c2d12", tags:["classical", "classical music", "opera", "classique"] },
+  { k:"classique", l:"Classique",           e:"🎻", c:"#7c2d12", tags:["classical", "classical music", "opera", "classique"], not:/quran|islam/i },
   { k:"electro",   l:"Électro & danse",     e:"🎧", c:"#6d28d9", tags:["electronic", "house", "techno", "dance"] },
   { k:"rap",       l:"Rap & hip-hop",       e:"🧢", c:"#4338ca", tags:["hip hop", "rap", "hip-hop"] },
   { k:"chanson",   l:"Chanson française",   e:"🥖", c:"#1d4ed8", tags:["chanson française", "french music", "variété française", "chanson francaise"],
@@ -1778,7 +1779,10 @@ const nfr = n => n.toLocaleString("fr-FR");
 function countryName(cc){ try { const n = FR_NAMES.of(cc); if (n && n !== cc) return n; } catch (e) {} return cc; }
 const flag = cc => /^[A-Z]{2}$/.test(cc) ? flagOf(cc) : "🌍";
 const plural = (n, one, many) => nfr(n) + " " + (n > 1 ? many : one);
-const key = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+// Nom réduit à l'essentiel, pour repérer « Deutschlandfunk | MP3 128k » et « Deutschlandfunk | AAC » comme une même radio
+const squeeze = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+const key = s => squeeze(s.split("|")[0].replace(/\b(aac|mp3|ogg|opus|flac|hls|hd|hq|\d+ ?k(bps|bit\/s)?)\b/gi, "")) || squeeze(s);
+const NAMES = new Map(Object.values(MAIN).flat().map(x => [x.slice(0, 36), x.slice(37)]));   // noms choisis à la main
 
 /* ---------- Accès à l'annuaire ---------- */
 const CACHE = new Map();
@@ -1815,7 +1819,7 @@ function toRadio(s){
   const name = s.name.replace(/\s+/g, " ").trim();
   const tags = (s.tags || "").split(",").map(t => t.trim()).filter(Boolean);
   const known = BY_ID.get(s.stationuuid);
-  const r = known || { id:s.stationuuid, name:name.replace(/^[^\p{L}\p{N}]+/u, "") || name || "Radio sans nom" };
+  const r = known || { id:s.stationuuid, name:NAMES.get(s.stationuuid) || name.replace(/^[^\p{L}\p{N}]+/u, "") || name || "Radio sans nom" };
   Object.assign(r, { cc:(s.countrycode || "").toUpperCase(), tags, clicks:s.clickcount || 0, bitrate:s.bitrate || 0,
     hls:!!s.hls || /\.m3u8(\?|$)/i.test(s.url_resolved),
     urls:[...new Set([s.url_resolved, s.url])].filter(u => /^https:/i.test(u)),
@@ -1848,9 +1852,7 @@ async function byIds(ids){
 // Principales radios d'un pays : la liste faite à la main, sinon les plus écoutées
 async function mainOf(cc){
   if (MAIN[cc]){
-    const names = new Map(MAIN[cc].map(x => [x.slice(0, 36), x.slice(37)]));
-    const l = await byIds([...names.keys()]);
-    l.forEach(r => { r.name = names.get(r.id); });
+    const l = await byIds(MAIN[cc].map(x => x.slice(0, 36)));
     if (l.length) return { list:l, chosen:true };
   }
   return { list:dedupe(await search({ countrycode:cc, limit:30 })).slice(0, 12), chosen:false };
@@ -1861,7 +1863,7 @@ async function themeList(t, cc){
   if (cc) hand = hand.filter(r => r.cc === cc);
   // une radio qui s'attribue des dizaines d'étiquettes remonterait dans tous les thèmes : on la fait reculer
   const score = r => r.clicks / Math.max(1, r.tags.length - 4);
-  return dedupe([...hand, ...parts.flat().sort((a, b) => score(b) - score(a))]);
+  return dedupe([...hand, ...parts.flat().filter(r => !t.not || !t.not.test(r.tags.join())).sort((a, b) => score(b) - score(a))]);
 }
 
 /* ---------- Cartes ---------- */
