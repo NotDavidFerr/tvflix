@@ -28,6 +28,7 @@ Site de chaînes de télévision et de radios du monde entier, de films et de mu
 
 - Les radios viennent de [Radio Browser](https://www.radio-browser.info), un annuaire mondial gratuit, sans clé, tenu par des bénévoles. Le son vient directement du serveur de chaque radio.
 - On les trouve dans l'onglet « Musique & radios », et sur la carte du monde avec le bouton « Radios ».
+- Le cœur d'une radio l'ajoute à « Mes radios » ; « Écoutées récemment » garde les 12 dernières dont le son a vraiment démarré. Tout reste dans le navigateur du visiteur (`localStorage`, clés `tvflix-radios-favoris` et `tvflix-radios-recentes`).
 - **Principales radios** : la liste `MAIN` dans `index.html`, faite à la main pour 20 pays (une ligne par pays : identifiant Radio Browser + nom affiché). Les autres pays affichent leurs radios les plus écoutées.
 - **Thèmes** : la liste `THEMES` dans `index.html` regroupe les étiquettes de l'annuaire en 18 thèmes.
 - Seules les radios en https sont affichées : le navigateur bloque les autres sur un site sécurisé.
