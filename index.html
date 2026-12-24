@@ -391,9 +391,17 @@
   .r-themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;padding:4px 48px 34px}
   .r-theme{display:flex;align-items:center;gap:12px;min-height:68px;padding:12px 16px;border-radius:12px;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 35%,#101018));color:#fff;font-weight:700;font-size:15px;line-height:1.2;text-decoration:none;transition:transform .2s}
   .r-theme:hover{transform:translateY(-3px)}
-  .r-theme:focus-visible,.r-card:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .r-theme:focus-visible,.r-listen:focus-visible{outline:2px solid #fff;outline-offset:2px}
   .r-theme span{font-size:24px}
-  .r-card{flex:none;width:150px;display:flex;flex-direction:column;padding:10px;text-align:left;color:#fff;font:inherit;cursor:pointer;border-radius:12px;background:var(--surface);border:1px solid rgba(255,255,255,.06);transition:transform .2s,border-color .2s}
+  .r-listen{display:flex;flex-direction:column;flex:1;width:100%;padding:10px;border:0;border-radius:inherit;background:none;text-align:left;color:#fff;font:inherit;cursor:pointer}
+  .r-card .heart{position:absolute;right:3px;bottom:3px}
+  .r-mine-btn{text-decoration:none;font-size:14px;min-height:40px;display:inline-flex;align-items:center;gap:6px}
+  .r-mine-btn span:empty{display:none}
+  .r-mine-head{padding-top:22px}
+  #r-fav-row.row,#r-recent-row.row{margin-bottom:22px}
+  #r-mine>.row:first-child{padding-top:18px}
+  #r-body{overflow-anchor:none}
+  .r-card{position:relative;flex:none;width:150px;display:flex;border-radius:12px;background:var(--surface);border:1px solid rgba(255,255,255,.06);transition:transform .2s,border-color .2s}
   .r-card:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.28)}
   .r-card.on{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
   .r-logo{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:8px;overflow:hidden;background:linear-gradient(140deg,hsl(var(--h) 45% 34%),hsl(var(--h) 45% 16%))}
@@ -405,7 +413,7 @@
   .r-eq i:nth-child(2){animation-delay:-.5s}.r-eq i:nth-child(3){animation-delay:-.25s}
   @keyframes r-eq{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
   .r-name{margin-top:9px;font-size:13.5px;font-weight:700;line-height:1.25;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-  .r-sub{margin-top:4px;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .r-sub{margin-top:auto;padding:7px 24px 0 0;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .r-skel{aspect-ratio:3/4}
   .r-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:14px 48px 20px}
   .r-grid .r-card,.r-grid .r-skel{width:auto}
@@ -577,6 +585,7 @@
     <div class="m-head"><h1>Radios du monde</h1><p>Des milliers de radios en direct, par pays ou par thème. Le son continue pendant que vous visitez le reste du site.</p></div>
     <div class="r-tools">
       <select id="r-country" aria-label="Pays"><option value="">🌍 Tous les pays</option></select>
+      <a class="chip r-mine-btn" id="r-mine-btn" role="button" href="#/radios/mes-radios">❤ Mes radios <span id="r-mine-n"></span></a>
       <a class="back-btn" href="#/carte/radio">🗺️ Voir sur la carte</a>
       <input class="m-search" id="r-search" type="search" aria-label="Chercher une radio" placeholder="Chercher une radio…" autocomplete="off">
     </div>
@@ -609,6 +618,7 @@
 <div id="r-player" role="region" aria-label="Lecteur radio">
   <div id="r-p-logo"></div>
   <div class="r-p-txt"><b id="r-p-name"></b><span><span id="r-p-state" role="status"></span><span class="r-p-where"> · <span id="r-p-country"></span></span></span></div>
+  <button type="button" class="heart" id="r-p-heart"></button>
   <button type="button" id="r-p-play">▶</button>
   <input type="range" id="r-p-vol" min="0" max="1" step="0.05" aria-label="Volume">
   <button type="button" class="close-btn" id="r-p-close" title="Fermer la radio" aria-label="Fermer la radio">✕</button>
@@ -1712,7 +1722,7 @@ if (/^#\/(films|musique)/.test(location.hash)){
    Source : Radio Browser (radio-browser.info), annuaire mondial tenu
    par des bénévoles : gratuit, sans clé, données du domaine public.
    Le son vient directement du serveur de chaque radio.
-   Adresses : #/radios · #/radios/c/FR (pays) · #/radios/t/jazz[/FR] (thème)
+   Adresses : #/radios · #/radios/mes-radios · #/radios/c/FR (pays) · #/radios/t/jazz[/FR] (thème)
    ============================================================ */
 (() => {
 const HOSTS = ["all", "de1", "fi1", "at1"];   // le même annuaire sur plusieurs serveurs : si l'un est en panne, on passe au suivant
@@ -1844,9 +1854,9 @@ function counts(){
   }
   return countsP;
 }
-async function byIds(ids){
+async function byIds(ids, evenBroken = false){
   const l = await rb("stations/byuuid?uuids=" + ids.join(","));
-  const m = new Map(l.filter(s => s.lastcheckok && playable(s)).map(s => [s.stationuuid, toRadio(s)]));
+  const m = new Map(l.filter(s => (evenBroken || s.lastcheckok) && playable(s)).map(s => [s.stationuuid, toRadio(s)]));
   return ids.map(id => m.get(id)).filter(Boolean);
 }
 // Principales radios d'un pays : la liste faite à la main, sinon les plus écoutées
@@ -1870,9 +1880,9 @@ async function themeList(t, cc){
 function cardHTML(r){
   const sub = [countryName(r.cc), r.tags.slice(0, 2).join(", ")].filter(Boolean).join(" · ");
   const hue = [...r.name].reduce((h, c) => (h * 31 + c.codePointAt(0)) % 360, 7);
-  return `<button type="button" class="r-card" data-rid="${esc(r.id)}" title="${esc(r.name)}">
+  return `<div class="r-card" data-rid="${esc(r.id)}" title="${esc(r.name)}"><button type="button" class="r-listen">
     <span class="r-logo" style="--h:${hue}"><b>${esc([...r.name][0].toUpperCase())}</b>${r.logo ? `<img src="${esc(r.logo)}" loading="lazy" alt="" referrerpolicy="no-referrer">` : ""}<span class="r-eq" aria-hidden="true"><i></i><i></i><i></i></span></span>
-    <span class="r-name">${esc(r.name)}</span><span class="r-sub">${flag(r.cc)} ${esc(sub)}</span></button>`;
+    <span class="r-name">${esc(r.name)}</span><span class="r-sub">${flag(r.cc)} ${esc(sub)}</span></button><button type="button" class="heart" data-rfav="${esc(r.id)}">${HEART_SVG}</button></div>`;
 }
 function fill(box, list, append){
   const html = list.map(cardHTML).join("");
@@ -1881,12 +1891,49 @@ function fill(box, list, append){
 }
 // Un seul écouteur pour toutes les cartes, y compris celles du panneau de la carte du monde
 document.addEventListener("click", e => {
+  const h = e.target.closest(".heart[data-rfav]");
+  if (h){ toggleFav(h.dataset.rfav); return; }
   const c = e.target.closest(".r-card");
   if (!c) return;
   const r = BY_ID.get(c.dataset.rid);
   if (NOW.r && NOW.r.id === r.id && (NOW.state === "playing" || NOW.state === "loading")) stop(); else play(r);
 });
 document.addEventListener("error", e => { if (e.target.matches && e.target.matches(".r-logo img")) e.target.remove(); }, true);
+
+/* ---------- MES RADIOS (cœurs) et ÉCOUTÉES RÉCEMMENT ----------
+   Même principe que « Mes chaînes » : les identifiants sont enregistrés dans
+   le navigateur du visiteur, sans compte (readIds, writeIds et toast viennent
+   de la partie TV). Une radio en panne reste enregistrée et affichée. */
+const FAV_KEY = "tvflix-radios-favoris", RECENT_KEY = "tvflix-radios-recentes", RECENT_MAX = 12;
+async function saved(k){
+  const ids = readIds(k), missing = ids.filter(id => !BY_ID.has(id));
+  for (let i = 0; i < missing.length; i += 50) await byIds(missing.slice(i, i + 50), true);
+  return ids.map(id => BY_ID.get(id)).filter(Boolean);
+}
+function toggleFav(id){
+  const before = readIds(FAV_KEY), had = before.includes(id), name = (BY_ID.get(id) || { name:"Radio" }).name;
+  if (!writeIds(FAV_KEY, had ? before.filter(x => x !== id) : [...before, id])){
+    toast("Votre navigateur ne permet pas d'enregistrer vos radios (navigation privée ?).");
+    return;
+  }
+  mineChanged();
+  toast(had ? `« ${name} » retirée de Mes radios` : `« ${name} » ajoutée à Mes radios`,
+    had ? () => { writeIds(FAV_KEY, before); mineChanged(); } : null);
+}
+function clearRecents(){
+  const before = readIds(RECENT_KEY);
+  writeIds(RECENT_KEY, []); mineChanged();
+  toast("Radios écoutées récemment effacées", () => { writeIds(RECENT_KEY, before); mineChanged(); });
+}
+// Une radio entre dans « Écoutées récemment » quand le son démarre vraiment
+function remember(id){
+  const ids = readIds(RECENT_KEY);
+  if (ids[0] === id) return;
+  writeIds(RECENT_KEY, [id, ...ids.filter(x => x !== id)].slice(0, RECENT_MAX));
+  mineChanged();
+}
+function mineChanged(){ paint(); renderMine(true); }
+window.addEventListener("storage", e => { if (e.key === FAV_KEY || e.key === RECENT_KEY) mineChanged(); });   // modifiées dans un autre onglet
 
 /* ---------- Lecteur : une barre en bas de page, qui reste pendant la navigation ---------- */
 const audio = $("r-audio"), VOL_KEY = "tvflix-radio-volume";
@@ -1897,8 +1944,17 @@ function paint(){
   document.querySelectorAll(".r-card").forEach(c => {
     const on = c.dataset.rid === id && (NOW.state === "playing" || NOW.state === "loading");
     c.classList.toggle("on", on);
-    c.setAttribute("aria-pressed", on);
+    c.querySelector(".r-listen").setAttribute("aria-pressed", on);
   });
+  const favs = new Set(readIds(FAV_KEY));
+  document.querySelectorAll(".heart[data-rfav]").forEach(b => {
+    const on = favs.has(b.dataset.rfav), label = on ? "Retirer de Mes radios" : "Ajouter à Mes radios";
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on);
+    b.setAttribute("aria-label", label);
+    b.title = label;
+  });
+  $("r-mine-n").textContent = favs.size || "";
 }
 function setState(state){
   NOW.state = state;
@@ -1936,6 +1992,7 @@ function play(r){
   NOW.r = r; NOW.url = 0;
   document.body.classList.add("radio-on");
   $("r-p-name").textContent = r.name;
+  $("r-p-heart").dataset.rfav = r.id;
   $("r-p-country").textContent = flag(r.cc) + " " + countryName(r.cc);
   $("r-p-logo").innerHTML = cardHTML(r).match(/<span class="r-logo"[\s\S]*?<\/b>(?:<img[^>]*>)?/)[0] + "</span>";
   connect();
@@ -1949,10 +2006,11 @@ function stop(){ if (NOW.state === "playing" || NOW.state === "loading"){ setSta
 function toggle(){ if (NOW.state === "playing" || NOW.state === "loading") stop(); else if (NOW.r){ NOW.url = 0; connect(); } }
 function close(){ stop(); NOW.r = null; document.body.classList.remove("radio-on"); paint(); }
 
-audio.addEventListener("playing", () => { if (NOW.state === "loading") setState("playing"); });
+audio.addEventListener("playing", () => { if (NOW.state === "loading"){ setState("playing"); remember(NOW.r.id); } });
 audio.addEventListener("waiting", () => { if (NOW.state === "playing") setState("loading"); });
 audio.addEventListener("error", () => { if (!NOW.hls && audio.hasAttribute("src") && NOW.state !== "stopped") nextUrl(); });
 audio.addEventListener("ended", () => { if (NOW.state !== "stopped") nextUrl(); });
+$("r-p-heart").innerHTML = HEART_SVG;
 $("r-p-play").addEventListener("click", toggle);
 $("r-p-close").addEventListener("click", close);
 try { const v = parseFloat(localStorage.getItem(VOL_KEY)); if (v >= 0 && v <= 1) audio.volume = v; } catch (e) {}
@@ -1985,6 +2043,7 @@ let observer = null;
 function renderHome(){
   const cc = ST.home || (MAIN[VISITOR_CC] ? VISITOR_CC : "FR");
   body.innerHTML = `
+    <div id="r-mine"></div>
     <div class="m-filters r-countries" id="r-countries"><b>Principales radios</b>${Object.keys(MAIN).map(c =>
       `<button type="button" class="chip" data-cc="${c}">${flag(c)} ${esc(countryName(c))}</button>`).join("")}</div>
     ${rowHTML("r-main-row", "", `<a class="see-all" id="r-main-all">Toutes ses radios ›</a>`)}
@@ -1992,6 +2051,7 @@ function renderHome(){
     <div class="r-themes">${THEMES.map(t => `<a class="r-theme" href="#/radios/t/${t.k}" style="--c:${t.c}"><span>${t.e}</span>${esc(t.l)}</a>`).join("")}</div>
     ${THEMES.map(t => rowHTML("r-t-" + t.k, `${t.e} ${esc(t.l)}`, `<a class="see-all" href="#/radios/t/${t.k}">Tout voir ›</a>`)).join("")}`;
   $("r-countries").querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { ST.home = b.dataset.cc; showMain(b.dataset.cc); }));
+  renderMine();
   showMain(cc);
   if (observer) observer.disconnect();
   observer = new IntersectionObserver(es => es.forEach(async e => {
@@ -2002,6 +2062,38 @@ function renderHome(){
     catch (err) { car.innerHTML = oops(err); }
   }), { rootMargin:"300px" });
   THEMES.forEach(t => observer.observe($("r-t-" + t.k)));
+}
+/* Rangées personnelles en haut de l'accueil des radios, et contenu de la page « Mes radios » */
+let mineStamp = 0;
+async function renderMine(keepPlace = false){
+  const box = $("r-mine");
+  if (!box) return;
+  const mine = ++mineStamp, page = ST.view === "m";
+  let favs, recents;
+  try { [favs, recents] = await Promise.all([saved(FAV_KEY), saved(RECENT_KEY)]); }
+  catch (e) { if (mine === mineStamp && page) box.innerHTML = oops(e); return; }
+  if (mine !== mineStamp || !box.isConnected) return;
+  const clear = `<button type="button" class="see-all btn-like" id="r-clear">Effacer</button>`;
+  const heart = "❤️ Mes radios", clock = "🕘 Écoutées récemment";
+  const hint = t => `<div class="my-hint">${t}</div>`;
+  const next = box.nextElementSibling, y = next && next.getBoundingClientRect().top;
+  const scrolls = ["r-fav-row", "r-recent-row"].map(id => { const c = box.querySelector(`#${id} .carousel`); return c ? c.scrollLeft : 0; });
+  if (page) box.innerHTML = `
+    <div class="row-head r-mine-head"><h2>${heart}</h2><span class="count">${favs.length ? plural(favs.length, "radio", "radios") : ""}</span></div>
+    ${favs.length ? `<div class="r-grid" id="r-fav-row"></div>` : hint(`Cliquez sur le cœur ${HEART_SVG} d'une radio pour la retrouver ici à chaque visite. Sans compte : tout reste dans votre navigateur.`)}
+    <div class="row-head r-mine-head"><h2>${clock}</h2>${recents.length ? clear : ""}</div>
+    ${recents.length ? `<div class="r-grid" id="r-recent-row"></div>` : hint("Les dernières radios que vous écoutez apparaîtront ici.")}`;
+  else box.innerHTML = (favs.length ? rowHTML("r-fav-row", heart, `<a class="see-all" href="#/radios/mes-radios">Tout voir ›</a>`) : "")
+    + (recents.length ? rowHTML("r-recent-row", clock, clear) : "");
+  [[favs, "r-fav-row"], [recents, "r-recent-row"]].forEach(([list, id], i) => {
+    if (!list.length) return;
+    const el = page ? $(id) : $(id).querySelector(".carousel");
+    fill(el, list);
+    el.scrollLeft = scrolls[i];
+  });
+  if ($("r-clear")) $("r-clear").addEventListener("click", clearRecents);
+  // une rangée qui apparaît en haut ne doit pas décaler la radio qu'on vient de cliquer
+  if (keepPlace && next) window.scrollBy({ top:next.getBoundingClientRect().top - y, behavior:"instant" });
 }
 let mainStamp = 0;
 async function showMain(cc){
@@ -2079,6 +2171,7 @@ function render(){
   ST.stamp++;
   if (observer) observer.disconnect();
   if (ST.q.length >= 2) renderSearch();
+  else if (ST.view === "m"){ body.innerHTML = `<div id="r-mine"></div>`; renderMine(); }
   else if (ST.view === "c") renderCountry(ST.cc);
   else if (ST.view === "t") renderTheme(ST.theme, ST.cc);
   else renderHome();
@@ -2104,7 +2197,7 @@ input.addEventListener("input", () => { clearTimeout(typing); typing = setTimeou
 
 /* ---------- Routage ---------- */
 window.radioRoute = function(h){
-  const m = h.match(/^#\/radios(?:\/(?:c\/([A-Z]{2})|t\/([a-z]+)(?:\/([A-Z]{2}))?))?$/);
+  const m = h.match(/^#\/radios(?:\/(?:c\/([A-Z]{2})|t\/([a-z]+)(?:\/([A-Z]{2}))?|(mes-radios)))?$/);
   const sec = $("radio-section");
   if (!m){ sec.style.display = "none"; return false; }
   document.querySelectorAll("#nav-tabs a").forEach(a => a.classList.toggle("active", a.dataset.tab === "musique"));
@@ -2113,7 +2206,7 @@ window.radioRoute = function(h){
   document.querySelector("main").style.marginTop = "0";
   document.querySelector("#nav-tabs a.active").scrollIntoView({ block:"nearest", inline:"nearest" });   // sur téléphone, le menu défile
   const theme = THEMES.find(t => t.k === m[2]) || null;
-  const view = m[1] ? "c" : theme ? "t" : "home", cc = m[1] || (theme && m[3]) || null;
+  const view = m[4] ? "m" : m[1] ? "c" : theme ? "t" : "home", cc = m[1] || (theme && m[3]) || null;
   const same = sec.style.display === "block" && ST.view === view && ST.cc === cc && ST.theme === theme && body.children.length;
   sec.style.display = "block";
   if (same) return true;            // route() est rappelée à la fin du chargement des chaînes TV : ne pas tout redessiner
@@ -2121,6 +2214,10 @@ window.radioRoute = function(h){
   clearTimeout(typing);
   input.value = "";
   input.placeholder = view === "c" ? "Chercher une radio de ce pays…" : "Chercher une radio…";
+  const mineBtn = $("r-mine-btn");
+  mineBtn.classList.toggle("on", view === "m");
+  mineBtn.href = view === "m" ? "#/radios" : "#/radios/mes-radios";   // un second clic revient à toutes les radios
+  mineBtn.setAttribute("aria-pressed", view === "m");
   fillCountries();
   render();
   window.scrollTo(0, 0);
