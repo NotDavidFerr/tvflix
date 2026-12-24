@@ -219,7 +219,7 @@
   path.country{stroke:#0b0b0f;stroke-width:.6;vector-effect:non-scaling-stroke;transition:fill-opacity .15s}
   path.country.has{cursor:pointer}
   path.country.has:hover{fill-opacity:.75;stroke:#fff;stroke-width:1}
-  path.country.sel{stroke:#fff;stroke-width:1.6;fill:#ff4d57}
+  path.country.sel{stroke:#fff;stroke-width:1.6;fill:var(--map-sel,#ff4d57)}
   #map-status{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;padding:24px;text-align:center}
   #map-tip{position:absolute;display:none;pointer-events:none;background:rgba(11,11,15,.94);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:8px 12px;font-size:12.5px;min-width:140px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
   #map-tip b{display:block;font-size:13.5px;margin-bottom:2px}
@@ -234,12 +234,12 @@
   .map-panel{background:var(--surface);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px;max-height:calc(100vh - 120px);overflow:auto;position:sticky;top:80px}
   .map-panel h3{font-size:16px;font-weight:800;margin-bottom:10px}
   .map-panel input{width:100%;background:rgba(0,0,0,.5);border:1px solid #333;border-radius:8px;padding:10px 12px;color:#fff;font-size:16px;font-family:inherit;margin-bottom:10px}
-  .map-row{display:grid;grid-template-columns:26px minmax(0,1fr) 70px 36px;align-items:center;gap:8px;width:100%;background:none;border:0;border-radius:8px;color:#e6e6ea;font:inherit;font-size:13px;padding:8px 6px;cursor:pointer;text-align:left}
+  .map-row{display:grid;grid-template-columns:26px minmax(0,1fr) 70px 46px;align-items:center;gap:8px;width:100%;background:none;border:0;border-radius:8px;color:#e6e6ea;font:inherit;font-size:13px;padding:8px 6px;cursor:pointer;text-align:left}
   .map-row:hover,.map-row:focus-visible{background:rgba(255,255,255,.06);outline:none}
   .map-row .f{font-size:18px}
   .map-row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .map-row .mbar{height:6px;background:#22222c;border-radius:99px;overflow:hidden}
-  .map-row .mbar i{display:block;height:100%;background:var(--red);border-radius:99px}
+  .map-row .mbar i{display:block;height:100%;background:var(--map-accent,var(--red));border-radius:99px}
   .map-row .c{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
   #map-c-title{font-size:22px;font-weight:900;margin:10px 0 2px}
   #map-c-count{color:var(--muted);font-size:13px;margin-bottom:12px}
@@ -374,6 +374,79 @@
   #toast button{background:none;border:0;color:#fff;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px}
   @media(max-width:760px){.my-hint{margin:0 16px}.card.mine{width:210px}}
 
+  /* ===== RADIOS DU MONDE ===== */
+  [hidden]{display:none !important}
+  .sub-tabs{display:inline-flex;gap:4px;margin:0 48px 16px;padding:4px;border-radius:999px;background:var(--surface);border:1px solid rgba(255,255,255,.12)}
+  .sub-tabs a,.sub-tabs button{padding:9px 18px;border:0;border-radius:999px;background:none;color:#c9cdd4;font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;white-space:nowrap}
+  .sub-tabs a:hover,.sub-tabs button:hover{color:#fff}
+  .sub-tabs .on{background:#fff;color:#000}
+  .sub-tabs .on:hover{color:#000}
+  #radio-section{display:none;padding:84px 0 40px;min-height:80vh}
+  .r-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:16px 48px 8px}
+  .r-tools select{background:var(--surface);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;min-height:40px;max-width:260px}
+  .r-tools .back-btn,.r-page-head .back-btn{text-decoration:none}
+  a.see-all{text-decoration:none}
+  .r-countries{padding-bottom:14px}
+  .r-countries .chip{padding:7px 12px}
+  .r-themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;padding:4px 48px 34px}
+  .r-theme{display:flex;align-items:center;gap:12px;min-height:68px;padding:12px 16px;border-radius:12px;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 35%,#101018));color:#fff;font-weight:700;font-size:15px;line-height:1.2;text-decoration:none;transition:transform .2s}
+  .r-theme:hover{transform:translateY(-3px)}
+  .r-theme:focus-visible,.r-card:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .r-theme span{font-size:24px}
+  .r-card{flex:none;width:150px;display:flex;flex-direction:column;padding:10px;text-align:left;color:#fff;font:inherit;cursor:pointer;border-radius:12px;background:var(--surface);border:1px solid rgba(255,255,255,.06);transition:transform .2s,border-color .2s}
+  .r-card:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.28)}
+  .r-card.on{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+  .r-logo{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:8px;overflow:hidden;background:linear-gradient(140deg,hsl(var(--h) 45% 34%),hsl(var(--h) 45% 16%))}
+  .r-logo b{font-size:44px;font-weight:900;color:rgba(255,255,255,.88)}
+  .r-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8px;background:#fff}
+  .r-eq{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:5px;background:rgba(0,0,0,.55)}
+  .r-card.on .r-eq{display:flex}
+  .r-eq i{width:6px;height:30px;border-radius:3px;background:#fff;animation:r-eq .9s ease-in-out infinite alternate}
+  .r-eq i:nth-child(2){animation-delay:-.5s}.r-eq i:nth-child(3){animation-delay:-.25s}
+  @keyframes r-eq{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+  .r-name{margin-top:9px;font-size:13.5px;font-weight:700;line-height:1.25;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .r-sub{margin-top:4px;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .r-skel{aspect-ratio:3/4}
+  .r-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:14px 48px 20px}
+  .r-grid .r-card,.r-grid .r-skel{width:auto}
+  .r-page-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 48px 0}
+  .r-page-head h2{font-size:24px;font-weight:800}
+  #map-cards.radio .r-card{width:auto}
+  #r-player{position:fixed;left:0;right:0;bottom:0;z-index:60;display:none;align-items:center;gap:14px;padding:10px 48px;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:rgba(20,20,27,.97);border-top:1px solid rgba(255,255,255,.14);box-shadow:0 -10px 30px rgba(0,0,0,.45)}
+  .radio-on #r-player{display:flex}
+  .radio-on{padding-bottom:78px}
+  .radio-on #toast{bottom:92px}
+  #r-p-logo{flex:none;width:52px}
+  #r-p-logo .r-logo b{font-size:22px}
+  #r-p-logo .r-logo img{padding:3px}
+  .r-p-txt{flex:1;min-width:0}
+  .r-p-txt b,.r-p-txt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .r-p-txt b{font-size:15px}
+  .r-p-txt span{margin-top:2px;font-size:12.5px;color:var(--muted)}
+  .r-p-txt span span{display:inline;font-size:inherit}
+  #r-player[data-state=playing] #r-p-state{color:#ff6b6b;font-weight:700}
+  #r-player[data-state=error] #r-p-state{color:#e3a008}
+  #r-player[data-state=error] .r-p-txt span{white-space:normal}
+  #r-player[data-state=error] .r-p-where{display:none}
+  #r-p-play{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:#fff;color:#000;font-size:17px;cursor:pointer}
+  #r-player .close-btn{flex:none;margin-left:0}
+  @media(prefers-reduced-motion:reduce){.r-eq i{animation:none}.r-card,.r-theme{transition:none}}
+  @media(max-width:760px){
+    #radio-section{padding-top:112px}
+    .sub-tabs{margin:0 16px 14px}
+    .sub-tabs a,.sub-tabs button{padding:9px 14px;font-size:13px}
+    .r-tools,.r-themes,.r-grid,.r-page-head{padding-left:16px;padding-right:16px}
+    .r-tools .m-search,.r-tools select{width:100%;max-width:none;font-size:16px}
+    .r-countries{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+    .r-countries .chip{flex:none}.r-countries b{display:none}
+    .r-themes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .r-theme{padding:10px 12px;font-size:14px}
+    .r-card{width:128px}
+    .r-grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+    #r-player{gap:12px;padding-left:16px;padding-right:16px}
+    #r-p-vol{display:none}
+  }
+
 </style>
 </head>
 <body>
@@ -391,7 +464,7 @@
     <a href="#/tv" data-tab="tv">TV en direct</a>
     <a href="#/programme" data-tab="programme">Programme TV</a>
     <a href="#/films" data-tab="films">Films</a>
-    <a href="#/musique" data-tab="musique">Musique</a>
+    <a href="#/radios" data-tab="musique">Musique &amp; radios</a>
   </nav>
   <span class="src-badge" id="src-badge">API iptv-org · LIVE</span>
   <span class="src-badge visitor" id="visitor-badge" style="display:none"></span>
@@ -466,6 +539,7 @@
 
   <!-- ONGLET CARTE DU MONDE -->
   <section id="map-section">
+    <div class="sub-tabs" id="map-mode" role="group" aria-label="Que montrer sur la carte ?"><button type="button" data-mode="tv">📺 Télévision</button><button type="button" data-mode="radio">📻 Radios</button></div>
     <div class="m-head"><h1>Carte du monde</h1><p id="map-sub">Chargement…</p></div>
     <div class="map-layout">
       <div>
@@ -497,8 +571,21 @@
     </div>
   </section>
 
+  <!-- RADIOS DU MONDE (dans l'onglet Musique & radios) -->
+  <section id="radio-section">
+    <div class="sub-tabs"><a href="#/radios" class="on">Radios</a><a href="#/musique">Albums libres</a></div>
+    <div class="m-head"><h1>Radios du monde</h1><p>Des milliers de radios en direct, par pays ou par thème. Le son continue pendant que vous visitez le reste du site.</p></div>
+    <div class="r-tools">
+      <select id="r-country" aria-label="Pays"><option value="">🌍 Tous les pays</option></select>
+      <a class="back-btn" href="#/carte/radio">🗺️ Voir sur la carte</a>
+      <input class="m-search" id="r-search" type="search" aria-label="Chercher une radio" placeholder="Chercher une radio…" autocomplete="off">
+    </div>
+    <div id="r-body"></div>
+  </section>
+
   <!-- ONGLETS FILMS & MUSIQUE -->
   <section id="media-section">
+    <div class="sub-tabs" id="m-sub" hidden><a href="#/radios">Radios</a><a href="#/musique" class="on">Albums libres</a></div>
     <div class="m-head"><h1 id="m-title"></h1><p id="m-intro"></p></div>
     <div id="m-featured" style="display:none"></div>
     <div class="m-filters" id="m-types"></div>
@@ -517,6 +604,16 @@
 </div>
 
 <div id="toast" role="status"><span id="toast-txt"></span><button type="button" id="toast-undo">Annuler</button></div>
+
+<!-- LECTEUR RADIO : reste affiché pendant la navigation -->
+<div id="r-player" role="region" aria-label="Lecteur radio">
+  <div id="r-p-logo"></div>
+  <div class="r-p-txt"><b id="r-p-name"></b><span><span id="r-p-state" role="status"></span><span class="r-p-where"> · <span id="r-p-country"></span></span></span></div>
+  <button type="button" id="r-p-play">▶</button>
+  <input type="range" id="r-p-vol" min="0" max="1" step="0.05" aria-label="Volume">
+  <button type="button" class="close-btn" id="r-p-close" title="Fermer la radio" aria-label="Fermer la radio">✕</button>
+  <audio id="r-audio" preload="none"></audio>
+</div>
 
 <div class="m-overlay" id="m-overlay">
   <div class="m-box">
@@ -558,7 +655,7 @@
 </div>
 
 <footer>
-  TVFlix — prototype V1 (Étape 3 : health-check des flux · onglets Carte du monde, Films et Musique). Films et musique libres de droit : <a href="https://archive.org" target="_blank" rel="noopener">Internet Archive</a>, licence affichée sur chaque titre. Données et flux issus du projet open source <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org</a> (chaînes publiques).
+  TVFlix — prototype V1 (Étape 3 : health-check des flux · onglets Carte du monde, Films et Musique). Films et musique libres de droit : <a href="https://archive.org" target="_blank" rel="noopener">Internet Archive</a>, licence affichée sur chaque titre. Radios : annuaire <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a>, tenu par des bénévoles. Données et flux issus du projet open source <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org</a> (chaînes publiques).
   Les chaînes appartiennent à leurs ayants droit. Légende : <b style="color:#3fb950">● OK</b> flux jouable · <b style="color:#58a6ff">● proxy</b> flux vivant mais CORS-bloqué (proxy requis en production) · <b style="color:#8a8f98">● HS</b> flux hors service.
 </footer>
 
@@ -1102,6 +1199,7 @@ function showHome(){
 }
 function route(){
   const h = decodeURIComponent(location.hash);
+  if (window.radioRoute && window.radioRoute(h)) return;   // Radios du monde
   if (window.guideRoute && window.guideRoute(h)) return;   // onglet Programme TV
   if (window.mapRoute && window.mapRoute(h)) return;       // onglet Carte du monde
   if (window.mediaRoute && window.mediaRoute(h)) return;   // onglets Films / Musique
@@ -1137,6 +1235,7 @@ document.getElementById("search").addEventListener("input", e => {
 
 /* ---------- Lecteur avec bascule automatique de flux ---------- */
 function openPlayer(ch){
+  if (window.TVRadio) TVRadio.stop();   // pas deux sons à la fois
   currentCh = ch; streamIdx = 0;
   document.getElementById("p-name").textContent = ch.name;
   document.getElementById("p-cat").textContent = ch.cat || `${ch.categories.slice(0,3).join(" · ") || "Généraliste"} · ${ch.countryName}`;
@@ -1547,6 +1646,7 @@ async function renderFeatured(){
 
 /* ---------- Lecteur (iframe archive.org) ---------- */
 function openMedia(d){
+  if (window.TVRadio) TVRadio.stop();   // pas deux sons à la fois
   const cfg = MEDIA[ST.tab], id = first(d.identifier);
   $("m-p-title").textContent = first(d.title) || id;
   $("m-p-sub").textContent = [first(d.creator), d.year].filter(Boolean).join(" · ");
@@ -1592,6 +1692,7 @@ window.mediaRoute = function(h){
   const sec = $("media-section");
   sec.style.display = "block";
   sec.classList.toggle("music", cfg.music);
+  $("m-sub").hidden = !cfg.music;
   renderFilters(cfg);
   renderBody(cfg);
   window.scrollTo(0, 0);
@@ -1607,10 +1708,442 @@ if (/^#\/(films|musique)/.test(location.hash)){
 </script>
 <script>
 /* ============================================================
+   TVFLIX — RADIOS DU MONDE
+   Source : Radio Browser (radio-browser.info), annuaire mondial tenu
+   par des bénévoles : gratuit, sans clé, données du domaine public.
+   Le son vient directement du serveur de chaque radio.
+   Adresses : #/radios · #/radios/c/FR (pays) · #/radios/t/jazz[/FR] (thème)
+   ============================================================ */
+(() => {
+const HOSTS = ["all", "de1", "fi1", "at1"];   // le même annuaire sur plusieurs serveurs : si l'un est en panne, on passe au suivant
+const PAGE = 60;
+
+/* ---------- PRINCIPALES RADIOS (liste faite à la main) ----------
+   Une ligne par pays : "identifiant Radio Browser + espace + nom affiché",
+   dans l'ordre voulu. Écoute vérifiée une par une le 24/12/2026.
+   Une radio disparue de l'annuaire est simplement ignorée. Les pays
+   absents d'ici affichent leurs radios les plus écoutées. */
+const MAIN = {
+  FR:["f760fce4-6d26-4203-9eb6-cf25e8799716 France Inter", "ab6a33e5-e8b5-4cf4-bfb7-ec0ae779cb7c franceinfo", "042d3140-227c-4fac-9387-4903b692d5f2 RTL", "51775b57-e11a-40ef-8894-38b07d80bb73 Europe 1", "12e68964-5928-4623-b82e-4bf9a4963780 RMC", "ecfd9b84-8d6d-4d67-908b-6ec836cafb02 NRJ", "88496158-90c1-411f-9a3b-719397a8dcca Nostalgie", "80e472e3-ba16-4b3a-a069-5266acc2fb1a France Culture", "53d9ba48-ff38-45f7-9cb8-4838c9de2fd4 France Musique", "7b6aca3d-dfa3-47dd-9f57-820b04c3f339 FIP", "f9ed1fa4-63d7-45a4-bdd6-48c5567f0f6b Chérie FM", "8568e277-ce8a-416e-859d-de8053bc7cae Skyrock", "c3c0f448-340b-4b0b-bd04-27a31d79705b Fun Radio", "609a0c59-acdd-43df-b446-041d9322b519 RFM", "8890f793-36f4-4218-8f53-3d34a75db66a Radio Classique", "f3882c40-588c-4159-b231-a9d0f8986333 OUI FM", "261bb8f7-70a7-4621-9ff2-fffc327f328a Radio Nova", "12300aac-86c0-41ea-9a72-eba52a2c114d Sud Radio", "cbca0f46-ced9-4154-8157-c87039765207 RFI Monde"],
+  BE:["961d37d6-0601-11e8-ae97-52543be04c81 La Première", "9638c05b-0601-11e8-ae97-52543be04c81 VivaCité Bruxelles", "8a9c2648-0a9a-4af2-9523-6f0ad7f9e4e1 Classic 21", "7980af7c-7c68-4987-8ac2-c098274c8a9b Tipik", "1ad6beb7-0e3f-46e6-a455-a730bb2e884f Musiq3", "364d5674-440e-4b2b-a2fb-a7688a8738a0 Nostalgie Belgique", "b32784aa-1df0-488a-aad3-52d10a7e16c8 NRJ Belgique", "db4e7fb7-dfe8-4e2d-a11c-f67420a14ed8 VRT Radio 1", "77c8c400-f516-4960-99bb-037ca80452c5 Studio Brussel", "1e61ab18-d9b4-43e4-8f2a-e0adefa93b59 MNM", "130f37a8-bcba-4d2d-a39d-a1881df1f185 Qmusic", "8ee993a7-df42-4579-9284-732155aafdc8 Klara"],
+  CH:["9e53b38d-70c1-4e99-9adc-3885024fff01 RTS La Première", "8f076a3b-5b85-4fc4-8989-a629caf2d912 SRF 1", "be0048b7-70c2-4cc1-85dc-e6d0e00bba83 SRF 3", "8d5e37f9-6304-41c3-94b4-f66882f01f77 SRF 4 News", "212be1bd-8350-41d7-bec9-763a7041de7a SRF 2 Kultur", "5b08693f-7072-49d2-9d4e-98e319dc9e19 Rete Uno", "209340db-4929-11e8-b1b0-52543be04c81 Radio Suisse Classique", "766a0b33-3936-458b-ab92-db8500dccaf9 Radio Swiss Jazz", "ac676dcb-934d-44c1-ad0d-f06d0222208a Radio Swiss Pop", "bec62aba-aedf-4ead-82e3-31c39c1fc00a Radio Lac", "23184af4-6a87-4cb4-a47f-5936ffd0f673 One FM", "489f3786-3ff8-46c1-ad14-2a7c5d9cea99 Energy Bern"],
+  CA:["cc527ea6-060f-4fe8-b31a-cad732ff7d3e ICI Première Montréal", "89e485ba-ea69-460a-b112-803e82687d9e ICI Musique Montréal", "6ead1c3e-8174-4abe-bab2-12952912e817 CKOI", "147a830e-fbc3-4260-9504-6dcc62530923 CBC Radio One Toronto", "b4bbf2be-d132-43d8-a094-d6fabf82a966 CBC Music", "dff9392e-26ba-4874-af56-5e4ddbefc270 CBC Radio One Vancouver", "98bb1771-7f29-46ab-a0b9-54a664b10ae0 CHFI 98.1", "03835a3a-928f-4b69-8974-215c80ad18bb CityNews 680", "364e1ed5-b415-4633-b6f4-78edb0ff4d1c Classical 96.3"],
+  US:["f7517539-fc35-41d8-9394-a968bd897662 WBUR (Boston)", "56032d64-d678-49e0-bb2b-457a96317dd9 KQED (San Francisco)", "8dab6197-8529-4ae7-9fa3-01bfa4f8a25a KCRW", "42c0308b-908d-4243-92e5-05d658ecb781 KEXP", "510aeeac-e7a0-41c2-aea2-e572e811ffe7 Fox News Radio", "0b2c57db-885d-46d8-bbee-0651449759f1 MSNBC", "bed6056a-86b8-4f7f-92b7-e11f3c72d5e7 Bloomberg Radio", "f4b99261-de24-4719-9126-19d31c3afc68 WQXR", "1d730b8a-49e2-403d-870c-07b1e27be7fd Jazz24", "18972386-6d5e-47d0-8524-665f0b5cf90c WFMU", "d1a54d2e-623e-4970-ab11-35f7b56c5ec3 Classic Vinyl HD"],
+  GB:["a1b40e7a-94fe-4199-bd8f-31a7ed074a53 BBC Radio 1", "db96f588-dddc-4f05-8c4c-169de1ba33b7 BBC Radio 4", "598c4d0e-6b06-43fb-bff4-717c591213a9 BBC World Service", "bd1c441c-132a-4d48-a3f3-bdb386f4b09a Classic FM", "4ad5bdc7-01e5-47c9-a1f9-751671b4707e Capital", "0f1a8621-d35a-4073-83d3-7ee14207a9a9 KISS", "172d8c95-fecd-40b7-af6f-9cdf4e8829e4 Magic Radio", "8e32c763-b926-4e57-9b8f-d60f1c5b48e3 LBC News", "9f5d0645-ae1e-4e9f-9b2f-91fa63d5b1fa talkSPORT", "ac233e42-27af-4c7a-a067-ed54da3808c7 Times Radio", "723e042f-3c2f-4562-b8fa-3f9a8d31cf3e Virgin Radio UK", "0a1e0bb0-dc37-11e9-a8ba-52543be04c81 Gold", "dec031e0-4419-45d2-9f3e-76e91d876c40 Planet Rock", "ac80d266-8184-48bd-b227-4cff08c72886 Jazz FM"],
+  DE:["1c3e8be2-5b14-4933-bad3-87cbc227cba4 Deutschlandfunk", "10f16cf6-bc45-4b67-8f17-9758f249a61a Deutschlandfunk Kultur", "240d28b9-7858-48d2-a816-9cf8e1875fe8 SWR3", "b2cbd1fd-275d-432a-8b20-37dcb3572315 1LIVE", "44ee797f-b7c4-4f94-8853-ce9a9c8731ed WDR 4", "0de82079-04e7-407b-b616-e0726eba5244 Bayern 3", "787eda99-1532-4ee0-b14e-fdb88ec71530 BR24", "9e3b0f8e-95d3-11e9-a605-52543be04c81 NDR 2", "d848587e-0117-4ecb-8b0e-33dfb1a8acca hr3", "045bc079-453b-454c-be0e-8cf2217b0630 MDR JUMP", "d45dff01-bb08-4703-992d-a679a0ba0b05 Antenne Bayern", "1249399d-55fd-4b63-9f78-c7f2b4fbc743 Hit Radio FFH", "29010f42-faef-4a9e-b15c-3ad1613b45cb BR-Klassik", "4e948485-984b-4ec3-9983-16e5d83c4b85 bigFM"],
+  IT:["7bd0a378-7d60-4363-8699-764af50f30c7 Rai Radio 1", "b16ad874-7085-47b9-841c-a2fc551c1d65 RTL 102.5", "05651513-e7a1-4ddc-a50d-4cfc6e06d311 Radio Deejay", "3bbd0c70-fb75-416d-8e80-babeff39904c RDS", "216ee092-939d-43b6-8562-c646f73ad89f Radio Italia", "77601de4-40ed-11ea-a9fa-52543be04c81 Radio 105", "6623c04a-8c8d-4ef7-aa6a-d14361fbb0be Virgin Radio Italy", "044acc55-255b-4382-af22-ccf28445bb3e Radio Capital", "4cae5ab7-991a-4808-bb50-c1df97988b37 Radio Subasio", "6c1388c5-bb0f-41fa-bf07-af836268e8d8 Radio Monte Carlo", "b25710a3-fb1b-4aa7-ba81-142ee6f5bea9 Radio Freccia", "04d75e0c-3406-41a9-ab12-199269a6e4c0 Radio Popolare"],
+  ES:["4a629927-b026-4cea-a093-4cf44ec69af5 RNE Radio Nacional", "34f16bc1-bbe6-43ba-b859-e6f88aa47f9b Cadena SER", "00526b4f-47a3-432d-baca-f914c1273f0b COPE", "f689bded-29d7-41f4-866d-55e0e18591db Onda Cero", "18ad8ae6-019d-4782-8faa-fb348d9fcae0 LOS40", "8f476da3-5a25-488e-a842-657ad8b411c3 Cadena 100", "6f865173-8dc8-48e7-bbb8-c30a0261c074 Kiss FM", "ccf61c6d-19d3-436e-8018-1fe54e8c37d9 Rock FM", "d8b6ba19-f431-471e-9598-94f42af0d3ac Radio 3", "6da055c0-389c-40d8-bd16-f90167987c14 Radio Clásica", "03c2c0cb-0f42-411c-bfd3-51d74da92609 Radio Marca", "4c289274-8f55-4e8e-b3e0-cbfff38df83b RAC1", "013b6039-7c0b-442e-9617-15c7f068a056 Canal Sur Radio"],
+  PT:["8267a9f9-e776-4b59-90e5-1179dfe1ad40 Antena 1", "abdacbd3-4a0a-452b-8247-cff72abb464e Antena 2", "ba4a59be-3ba1-4461-b9de-f489d605c7ac Antena 3", "2b501db4-e4b6-4106-9670-9875536f70f1 Rádio Comercial", "31691688-2a1a-4fea-b67c-ac94980c4c74 Renascença", "cc461784-3150-4a34-81c5-2116fe024740 TSF", "68c6b8fb-5bdb-44ae-b72d-43e90ccd66cd Observador", "ae8f651c-f768-4243-83a0-7d535a5d4d8b M80", "d1c00267-9915-4854-8f28-3e486f1c0591 Cidade FM", "59dc2b8e-d6e6-4d89-b1c8-c652d0d88513 Smooth FM"],
+  NL:["41537cc5-896b-4e5c-abf6-82449b6be5bd NPO Radio 1", "0c62b9d7-8de0-4693-9842-6bf9b50229d3 NPO 3FM", "383f2ed8-96ad-4820-be03-dd2880707831 NPO Klassiek", "5cb448f8-1f80-4d78-bc23-ef2394378708 NPO Radio 5", "c0357737-c4b3-4237-b8e9-1b14db02c157 Qmusic", "f0ab0c5c-7125-476c-97a4-2eabc14f5f05 Radio 538", "b20de429-e1b3-4624-a1ac-12e2bf0cadb0 Sky Radio", "f4aea998-df4a-437b-ad2d-d160c821f91b Radio 10", "da5d71d1-d8cc-4301-9f86-b6abaa1201bd BNR Nieuwsradio", "cf10d104-e508-4dd2-ad05-8acd4b96a6e4 KINK", "1f9a7a02-6f20-415b-8fd5-030d65e614df Sublime"],
+  JP:["0eed3332-c2b2-4eda-9d0c-897322162663 NHK World Radio Japan", "1e054608-8472-4535-a9b5-f36c6282b958 FM Setagaya", "c982c4e8-900a-4491-ab25-dea8e14e73d2 Beacon FM", "e06ae684-fbb4-43d0-ad17-4b9870703e6b FM YY (Kobe)", "484cd5b8-d0d3-47cb-88e9-de96f723082e Radio Yatsushiro"],
+  BR:["52994d67-31ea-448f-b6bc-7eaeb6a3504b CBN São Paulo", "4a17b7fa-42a0-4c32-bdc6-dc1c59066c96 BandNews FM", "8e9b5ba4-dcc1-4dad-8ddf-e7cc04c33a00 Jovem Pan", "72e626b2-aba6-4afa-933f-a6c5a61f16b6 Mix São Paulo", "bf97c7e7-a960-4ddc-8832-0def9e6d603f JB FM", "4317dca3-9e67-4226-82a8-8f650ba50219 FM O Dia", "9d4cc69b-bb83-41c3-b76c-9da2eacee424 Rádio Globo", "f0d81ba6-285c-4b93-97c9-4398d20c7797 Kiss FM", "b6302b14-baca-463a-b984-7024a950a099 Nova Brasil", "e5844d74-ce83-4e37-9b01-006b07c649e0 Itatiaia", "02fb63e7-410d-4dcb-a85f-1665cbd67a83 Rádio Gaúcha"],
+  MX:["e941a76e-e2bb-439a-aabf-55c923cad691 Radio Fórmula", "389e5fc5-bde6-47a2-a28c-75a141b12a12 W Radio", "77de9942-838a-41cc-af8b-af981fb84cb4 Radio UNAM", "a1865a88-6963-4348-8bb9-f7b95aa32782 La Ke Buena", "34379899-b8db-4ff8-971b-fa6980fa7099 Universal 88.1", "fc67de5e-6647-4ba1-b8b2-d13b2d772e9e Mix 106.5", "91bcdc3d-c42d-45c0-b27b-88f872da1bc7 Amor 95.3", "d1d1a52a-d5f7-479f-b20b-8eaba59de93b Alfa 91.3", "f7b86f3f-3dc5-45a8-bc49-3ea840b27872 Reactor 105.7", "f701a661-a152-4c6b-8dc3-53834b0cae5c La Z 107.3", "b228e384-481f-4d73-9bf2-4d5d7a618cf4 88.9 Noticias"],
+  MA:["d7b6ccd6-8214-4477-9b46-30389d062b3d Medi1 Radio", "948f53ca-9253-4383-8339-83aea217ec17 MFM Radio", "5a23e61f-3313-469d-9346-b07b63ca5b2b Hit Radio", "125ec344-a2a1-4e36-8f66-77401f457d20 Aswat", "f437a938-2f30-4109-8f52-cbb599e11b03 Radio Mars", "59e32ce5-1f43-4062-b244-efea57ba40cf Atlantic Radio", "0502df2d-a93e-4d8a-8547-ae9d341a1128 Medina FM", "ee24e505-e4e1-4a52-b036-544358008808 Cap Radio", "701b70e7-2126-4b4b-b1db-ea5295b43bfe Radio Plus Agadir"],
+  DZ:["22f064ab-be27-4e6e-8f34-8d6509c97007 Chaîne 1", "3a2be197-6831-4db2-9e4e-0208b714e738 Chaîne 2", "29e75334-77df-4a21-bce3-258197bfbb18 Chaîne 3", "06d8af5e-3f5a-4473-8f71-8343140a938f Radio Algérie Internationale", "ed186ea7-ac3e-47f5-bf33-99fbb15ffc86 Jil FM", "05fb8b90-3826-4719-b309-0ea5112a4921 El Bahdja", "a1887b6d-dee2-48be-8770-cbdef7951a3e Radio Culture", "f07420b2-244c-45fd-aa5a-321f4dbf8df6 Radio Coran", "38ba2533-565e-4ebf-a76b-4498d6ce1203 Radio Oran", "d1c087ac-267a-425e-8dc5-6ba4644e5249 Radio Constantine"],
+  IN:["5307adf1-a402-49bf-91eb-d2a4fdcbec81 Vividh Bharati", "3bf95cf7-69fd-4ae6-b30a-d833ab3ae77c BIG 92.7 FM", "d043ea2a-fedb-4c2e-ba93-93609352aa00 Radio Mirchi Chennai", "581375b5-583e-487e-9330-5aa0a79ce4bf Radio City Chennai", "577b5acc-a005-4d7b-8f15-62d729878dc3 Hello FM", "35753750-c632-4790-a42b-f591b254dd3f Aaj Tak Radio"],
+  AR:["3934d9f0-7694-4896-bf11-fb19395c7c49 Radio Nacional", "f006d4dc-9771-4109-bf35-eb09291320da Radio Mitre", "7b03996e-6ea0-4db5-8168-ddd1463faec2 La 100", "5440e89d-708d-4336-9b42-fa274ed093b1 La Red", "b6f8c65a-43c5-4990-be58-8440d2cbf9f6 Aspen", "bcb3b03a-f0ec-4ceb-b22f-922138858800 Rock & Pop", "9c7ea959-9006-4176-8bfa-7b392dea84f2 Radio 10", "e085b71b-aa0f-43f1-b24a-2bead9a8238c Radio Rivadavia", "5feb97a1-5324-4478-8094-f55f81d80090 AM 750", "ae7694a3-d499-11e9-a861-52543be04c81 Radio Con Vos", "a38f0812-5dd0-48d2-84c9-e09157581549 Urbana Play", "4ff249e9-131b-4fae-88f0-d93c744240ee Metro 95.1", "782d00fe-fdb0-47ac-ba38-a59d1f60678e Nacional Clásica"],
+  KR:["2672e98d-b642-456e-8d77-e331ab4e007c KBS Cool FM", "c038a859-7be1-11e9-aa30-52543be04c81 KBS Classic FM", "3058649c-068d-43e8-8c47-4a5a89dbdc4c CBS Standard FM", "3043d560-4358-4583-9e29-9fce6777a09c CBS Music FM", "10fbdfdd-2a6f-49fb-a035-8963c57f52e8 YTN Radio", "6ad5927a-7ef7-456c-ad54-059873ff9f28 TBS FM"],
+  TR:["5e4306b6-eed8-441a-b0fd-7bf61534144b TRT Radyo 1", "854b217a-2d13-466e-bbee-dcd24304c274 TRT FM", "4a59d1f8-8496-4197-b4b4-37febe87cf9b TRT Türkü", "02b19b6c-e106-47ac-9628-39c5c5b591ac Kral FM", "2a372113-4b74-41aa-a1e8-3dcb5d66de61 Joy Türk", "a96f83d1-d225-4eda-91cd-1a99dc230032 Alem FM", "794cc597-df09-49e6-959c-2dfe1ffa98ff Power FM", "c143d7ad-2cc0-4a9d-8a1c-d16a3c7f5a86 PowerTürk", "b3e6320b-0ffc-4d4e-a999-2467897b17e6 Radyo Fenomen", "837f9f9d-dcae-44a9-acc8-9bd6be8de720 Best FM", "e9b3d3dd-1fe9-49e5-943c-407f39ad585c SlowTürk", "a413a04d-46b8-4a67-9690-a042fb95fb3d Süper FM", "f17523b9-2e77-46f3-8851-cdd842ca5b8f Metro FM"]
+};
+
+/* ---------- THÈMES ----------
+   L'annuaire n'a que des étiquettes libres, souvent en anglais : chaque
+   thème en regroupe plusieurs. « ids » ajoute des radios à la main,
+   « not » écarte celles qui portent une étiquette hors sujet. */
+const THEMES = [
+  { k:"infos",     l:"Infos",               e:"📰", c:"#c2410c", tags:["news", "information", "news talk", "noticias"] },
+  { k:"pop",       l:"Pop & tubes",         e:"🎤", c:"#be185d", tags:["pop", "top 40", "hits"] },
+  { k:"rock",      l:"Rock",                e:"🎸", c:"#b91c1c", tags:["rock", "classic rock", "alternative rock"] },
+  { k:"jazz",      l:"Jazz",                e:"🎷", c:"#a16207", tags:["jazz", "smooth jazz"] },
+  { k:"classique", l:"Classique",           e:"🎻", c:"#7c2d12", tags:["classical", "classical music", "opera", "classique"], not:/quran|islam/i },
+  { k:"electro",   l:"Électro & danse",     e:"🎧", c:"#6d28d9", tags:["electronic", "house", "techno", "dance"] },
+  { k:"rap",       l:"Rap & hip-hop",       e:"🧢", c:"#4338ca", tags:["hip hop", "rap", "hip-hop"] },
+  { k:"chanson",   l:"Chanson française",   e:"🥖", c:"#1d4ed8", tags:["chanson française", "french music", "variété française", "chanson francaise"],
+    ids:["4112af28-5d3a-4b3c-b867-01cab457ed79", "88496158-90c1-411f-9a3b-719397a8dcca", "f9ed1fa4-63d7-45a4-bdd6-48c5567f0f6b", "a3036ea3-9457-4e13-bb45-8c96751f81ba"] },
+  { k:"retro",     l:"Années 60 à 90",      e:"📼", c:"#0f766e", tags:["1980s", "1990s", "1970s", "oldies"] },
+  { k:"soul",      l:"Soul, funk & disco",  e:"🪩", c:"#a21caf", tags:["soul", "funk", "disco"] },
+  { k:"metal",     l:"Metal",               e:"🤘", c:"#3f3f46", tags:["metal", "heavy metal", "hard rock"] },
+  { k:"reggae",    l:"Reggae",              e:"🌴", c:"#15803d", tags:["reggae", "dub", "ska"] },
+  { k:"blues",     l:"Blues & country",     e:"🤠", c:"#92400e", tags:["blues", "country"] },
+  { k:"latino",    l:"Musiques latines",    e:"💃", c:"#c2410c", tags:["salsa", "latin", "cumbia", "reggaeton"] },
+  { k:"detente",   l:"Détente & lounge",    e:"🌙", c:"#0e7490", tags:["chillout", "lounge", "ambient"] },
+  { k:"monde",     l:"Musiques du monde",   e:"🌍", c:"#047857", tags:["world music", "folk"] },
+  { k:"sport",     l:"Sport",               e:"⚽", c:"#166534", tags:["sports", "sport"] },
+  { k:"culture",   l:"Culture & débats",    e:"💬", c:"#1e40af", tags:["culture", "talk"] }
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const FR_NAMES = new Intl.DisplayNames(["fr"], { type:"region" });
+const nfr = n => n.toLocaleString("fr-FR");
+function countryName(cc){ try { const n = FR_NAMES.of(cc); if (n && n !== cc) return n; } catch (e) {} return cc; }
+const flag = cc => /^[A-Z]{2}$/.test(cc) ? flagOf(cc) : "🌍";
+const plural = (n, one, many) => nfr(n) + " " + (n > 1 ? many : one);
+// Nom réduit à l'essentiel, pour repérer « Deutschlandfunk | MP3 128k » et « Deutschlandfunk | AAC » comme une même radio
+const squeeze = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+const key = s => squeeze(s.split("|")[0].replace(/\b(aac|mp3|ogg|opus|flac|hls|hd|hq|\d+ ?k(bps|bit\/s)?)\b/gi, "")) || squeeze(s);
+const NAMES = new Map(Object.values(MAIN).flat().map(x => [x.slice(0, 36), x.slice(37)]));   // noms choisis à la main
+
+/* ---------- Accès à l'annuaire ---------- */
+const CACHE = new Map();
+let host = 0;
+async function ask(path){
+  let last;
+  for (let i = 0; i < HOSTS.length; i++){
+    const h = (host + i) % HOSTS.length, ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const r = await fetch(`https://${HOSTS[h]}.api.radio-browser.info/json/${path}`, { signal:ctrl.signal });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      host = h;
+      return j;
+    } catch (e) { last = e; }
+    finally { clearTimeout(timer); }
+  }
+  throw last;
+}
+function rb(path){
+  if (!CACHE.has(path)){
+    const p = ask(path);
+    CACHE.set(path, p);
+    p.catch(() => CACHE.delete(path));
+  }
+  return CACHE.get(path);
+}
+// hidebroken : radios qui répondaient au dernier contrôle de l'annuaire ; is_https : seules lisibles depuis un site sécurisé
+const search = params => rb("stations/search?" + new URLSearchParams({ hidebroken:true, is_https:true, order:"clickcount", reverse:true, ...params })).then(l => l.filter(playable).map(toRadio));
+const playable = s => /^https:/i.test(s.url_resolved || "") && !/flv/i.test(s.codec || "")
+  && !/\b(erotic\w*|porn\w*|xxx|nsfw)\b/i.test(s.name + " " + s.tags);
+const BY_ID = new Map();
+function toRadio(s){
+  const name = s.name.replace(/\s+/g, " ").trim();
+  const tags = (s.tags || "").split(",").map(t => t.trim()).filter(Boolean);
+  const known = BY_ID.get(s.stationuuid);
+  const r = known || { id:s.stationuuid, name:NAMES.get(s.stationuuid) || name.replace(/^[^\p{L}\p{N}]+/u, "") || name || "Radio sans nom" };
+  Object.assign(r, { cc:(s.countrycode || "").toUpperCase(), tags, clicks:s.clickcount || 0, bitrate:s.bitrate || 0,
+    hls:!!s.hls || /\.m3u8(\?|$)/i.test(s.url_resolved),
+    urls:[...new Set([s.url_resolved, s.url])].filter(u => /^https:/i.test(u)),
+    logo:/^https:/i.test(s.favicon || "") ? s.favicon : null });
+  BY_ID.set(r.id, r);
+  return r;
+}
+// Doublons : même nom dans le même pays, ou même flux. La première (la plus écoutée) est gardée.
+function dedupe(list, seen = new Set()){
+  return list.filter(r => {
+    const a = r.cc + "|" + key(r.name), b = r.urls[0];
+    if (seen.has(a) || seen.has(b) || seen.has(r.id)) return false;
+    seen.add(a); seen.add(b); seen.add(r.id);
+    return true;
+  });
+}
+let countsP = null;
+function counts(){
+  if (!countsP){
+    countsP = rb("countrycodes?hidebroken=true").then(l => new Map(l.filter(c => /^[A-Z]{2}$/.test(c.name)).map(c => [c.name, c.stationcount])));
+    countsP.catch(() => { countsP = null; });
+  }
+  return countsP;
+}
+async function byIds(ids){
+  const l = await rb("stations/byuuid?uuids=" + ids.join(","));
+  const m = new Map(l.filter(s => s.lastcheckok && playable(s)).map(s => [s.stationuuid, toRadio(s)]));
+  return ids.map(id => m.get(id)).filter(Boolean);
+}
+// Principales radios d'un pays : la liste faite à la main, sinon les plus écoutées
+async function mainOf(cc){
+  if (MAIN[cc]){
+    const l = await byIds(MAIN[cc].map(x => x.slice(0, 36)));
+    if (l.length) return { list:l, chosen:true };
+  }
+  return { list:dedupe(await search({ countrycode:cc, limit:30 })).slice(0, 12), chosen:false };
+}
+async function themeList(t, cc){
+  const parts = await Promise.all(t.tags.map(tag => search({ tag, tagExact:true, limit:100, ...(cc ? { countrycode:cc } : {}) })));
+  let hand = t.ids ? await byIds(t.ids) : [];
+  if (cc) hand = hand.filter(r => r.cc === cc);
+  // une radio qui s'attribue des dizaines d'étiquettes remonterait dans tous les thèmes : on la fait reculer
+  const score = r => r.clicks / Math.max(1, r.tags.length - 4);
+  return dedupe([...hand, ...parts.flat().filter(r => !t.not || !t.not.test(r.tags.join())).sort((a, b) => score(b) - score(a))]);
+}
+
+/* ---------- Cartes ---------- */
+function cardHTML(r){
+  const sub = [countryName(r.cc), r.tags.slice(0, 2).join(", ")].filter(Boolean).join(" · ");
+  const hue = [...r.name].reduce((h, c) => (h * 31 + c.codePointAt(0)) % 360, 7);
+  return `<button type="button" class="r-card" data-rid="${esc(r.id)}" title="${esc(r.name)}">
+    <span class="r-logo" style="--h:${hue}"><b>${esc([...r.name][0].toUpperCase())}</b>${r.logo ? `<img src="${esc(r.logo)}" loading="lazy" alt="" referrerpolicy="no-referrer">` : ""}<span class="r-eq" aria-hidden="true"><i></i><i></i><i></i></span></span>
+    <span class="r-name">${esc(r.name)}</span><span class="r-sub">${flag(r.cc)} ${esc(sub)}</span></button>`;
+}
+function fill(box, list, append){
+  const html = list.map(cardHTML).join("");
+  append ? box.insertAdjacentHTML("beforeend", html) : (box.innerHTML = html);
+  paint();
+}
+// Un seul écouteur pour toutes les cartes, y compris celles du panneau de la carte du monde
+document.addEventListener("click", e => {
+  const c = e.target.closest(".r-card");
+  if (!c) return;
+  const r = BY_ID.get(c.dataset.rid);
+  if (NOW.r && NOW.r.id === r.id && (NOW.state === "playing" || NOW.state === "loading")) stop(); else play(r);
+});
+document.addEventListener("error", e => { if (e.target.matches && e.target.matches(".r-logo img")) e.target.remove(); }, true);
+
+/* ---------- Lecteur : une barre en bas de page, qui reste pendant la navigation ---------- */
+const audio = $("r-audio"), VOL_KEY = "tvflix-radio-volume";
+const NOW = { r:null, state:"stopped", url:0, hls:null, timer:0 };
+const STATE_TXT = { loading:"Connexion…", playing:"En direct", stopped:"En pause", error:"Cette radio ne répond pas. Essayez-en une autre." };
+function paint(){
+  const id = NOW.r && NOW.r.id;
+  document.querySelectorAll(".r-card").forEach(c => {
+    const on = c.dataset.rid === id && (NOW.state === "playing" || NOW.state === "loading");
+    c.classList.toggle("on", on);
+    c.setAttribute("aria-pressed", on);
+  });
+}
+function setState(state){
+  NOW.state = state;
+  clearTimeout(NOW.timer);
+  if (state === "loading") NOW.timer = setTimeout(nextUrl, 15000);
+  const bar = $("r-player"), active = state === "playing" || state === "loading";
+  bar.dataset.state = state;
+  $("r-p-state").textContent = STATE_TXT[state];
+  $("r-p-play").textContent = active ? "⏸" : "▶";
+  $("r-p-play").setAttribute("aria-label", active ? "Mettre en pause" : "Écouter");
+  if ("mediaSession" in navigator) navigator.mediaSession.playbackState = active ? "playing" : "paused";
+  paint();
+}
+function release(){
+  if (NOW.hls){ NOW.hls.destroy(); NOW.hls = null; }
+  if (audio.hasAttribute("src")){ audio.pause(); audio.removeAttribute("src"); audio.load(); }
+}
+function connect(){
+  release();
+  setState("loading");
+  const url = NOW.r.urls[NOW.url];
+  if (NOW.r.hls && window.Hls && Hls.isSupported()){
+    const h = NOW.hls = new Hls();
+    h.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal && NOW.hls === h) nextUrl(); });
+    h.loadSource(url);
+    h.attachMedia(audio);
+  } else audio.src = url;
+  audio.play().catch(e => { if (e.name === "NotAllowedError" && NOW.state === "loading"){ release(); setState("stopped"); } });
+}
+function nextUrl(){
+  if (NOW.url < NOW.r.urls.length - 1){ NOW.url++; connect(); }
+  else { release(); setState("error"); }
+}
+function play(r){
+  NOW.r = r; NOW.url = 0;
+  document.body.classList.add("radio-on");
+  $("r-p-name").textContent = r.name;
+  $("r-p-country").textContent = flag(r.cc) + " " + countryName(r.cc);
+  $("r-p-logo").innerHTML = cardHTML(r).match(/<span class="r-logo"[\s\S]*?<\/b>(?:<img[^>]*>)?/)[0] + "</span>";
+  connect();
+  // l'annuaire demande de signaler chaque écoute : c'est ce qui classe les radios par popularité
+  ask("url/" + encodeURIComponent(r.id)).catch(() => {});
+  if ("mediaSession" in navigator && window.MediaMetadata)
+    navigator.mediaSession.metadata = new MediaMetadata({ title:r.name, artist:countryName(r.cc), album:"TVFlix · Radios du monde", artwork:r.logo ? [{ src:r.logo }] : [] });
+}
+// Une radio est en direct : la pause coupe le flux, la reprise se reconnecte au direct
+function stop(){ if (NOW.state === "playing" || NOW.state === "loading"){ setState("stopped"); release(); } }
+function toggle(){ if (NOW.state === "playing" || NOW.state === "loading") stop(); else if (NOW.r){ NOW.url = 0; connect(); } }
+function close(){ stop(); NOW.r = null; document.body.classList.remove("radio-on"); paint(); }
+
+audio.addEventListener("playing", () => { if (NOW.state === "loading") setState("playing"); });
+audio.addEventListener("waiting", () => { if (NOW.state === "playing") setState("loading"); });
+audio.addEventListener("error", () => { if (!NOW.hls && audio.hasAttribute("src") && NOW.state !== "stopped") nextUrl(); });
+audio.addEventListener("ended", () => { if (NOW.state !== "stopped") nextUrl(); });
+$("r-p-play").addEventListener("click", toggle);
+$("r-p-close").addEventListener("click", close);
+try { const v = parseFloat(localStorage.getItem(VOL_KEY)); if (v >= 0 && v <= 1) audio.volume = v; } catch (e) {}
+$("r-p-vol").value = audio.volume;
+$("r-p-vol").addEventListener("input", e => { audio.volume = +e.target.value; try { localStorage.setItem(VOL_KEY, e.target.value); } catch (_) {} });
+if ("mediaSession" in navigator) for (const [a, f] of [["play", () => { if (NOW.state !== "playing" && NOW.state !== "loading") toggle(); }], ["pause", stop], ["stop", stop]]) try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {}
+
+/* ---------- Pages ---------- */
+const ST = { view:null, cc:null, theme:null, home:null, q:"", stamp:0 };
+const body = $("r-body");
+const SKEL = n => '<div class="m-skel r-skel"></div>'.repeat(n);
+const oops = e => { console.error(e); return `<div class="m-msg">L'annuaire des radios ne répond pas. Réessayez dans un instant.</div>`; };
+const rowHTML = (id, title, action = "") => `
+  <div class="row" id="${id}">
+    <div class="row-head"><h2>${title}</h2><span class="count"></span>${action}</div>
+    <div class="carousel-wrap">
+      <button class="arrow left" data-dir="-1" aria-label="Précédent">❮</button>
+      <div class="carousel">${SKEL(8)}</div>
+      <button class="arrow right" data-dir="1" aria-label="Suivant">❯</button>
+    </div>
+  </div>`;
+body.addEventListener("click", e => {
+  const b = e.target.closest(".arrow");
+  if (b){ const car = b.parentElement.querySelector(".carousel"); car.scrollBy({ left:(+b.dataset.dir) * car.clientWidth * .8, behavior:"smooth" }); }
+  // depuis une recherche faite sur l'accueil des radios, l'adresse ne change pas : on efface la recherche nous-mêmes
+  if (e.target.closest("a.back-btn") && ST.view === "home"){ e.preventDefault(); ST.q = input.value = ""; render(); }
+});
+
+let observer = null;
+function renderHome(){
+  const cc = ST.home || (MAIN[VISITOR_CC] ? VISITOR_CC : "FR");
+  body.innerHTML = `
+    <div class="m-filters r-countries" id="r-countries"><b>Principales radios</b>${Object.keys(MAIN).map(c =>
+      `<button type="button" class="chip" data-cc="${c}">${flag(c)} ${esc(countryName(c))}</button>`).join("")}</div>
+    ${rowHTML("r-main-row", "", `<a class="see-all" id="r-main-all">Toutes ses radios ›</a>`)}
+    <div class="row-head"><h2>Par thème</h2></div>
+    <div class="r-themes">${THEMES.map(t => `<a class="r-theme" href="#/radios/t/${t.k}" style="--c:${t.c}"><span>${t.e}</span>${esc(t.l)}</a>`).join("")}</div>
+    ${THEMES.map(t => rowHTML("r-t-" + t.k, `${t.e} ${esc(t.l)}`, `<a class="see-all" href="#/radios/t/${t.k}">Tout voir ›</a>`)).join("")}`;
+  $("r-countries").querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { ST.home = b.dataset.cc; showMain(b.dataset.cc); }));
+  showMain(cc);
+  if (observer) observer.disconnect();
+  observer = new IntersectionObserver(es => es.forEach(async e => {
+    if (!e.isIntersecting) return;
+    observer.unobserve(e.target);
+    const car = e.target.querySelector(".carousel");
+    try { fill(car, (await themeList(THEMES.find(t => "r-t-" + t.k === e.target.id))).slice(0, 24)); }
+    catch (err) { car.innerHTML = oops(err); }
+  }), { rootMargin:"300px" });
+  THEMES.forEach(t => observer.observe($("r-t-" + t.k)));
+}
+let mainStamp = 0;
+async function showMain(cc){
+  const row = $("r-main-row"), car = row.querySelector(".carousel"), stamp = ++mainStamp;
+  $("r-countries").querySelectorAll(".chip").forEach(b => b.classList.toggle("on", b.dataset.cc === cc));
+  row.querySelector("h2").textContent = flag(cc) + " " + countryName(cc);
+  $("r-main-all").href = "#/radios/c/" + cc;
+  car.innerHTML = SKEL(8); car.scrollLeft = 0;
+  let html = null, res = null;
+  try { res = await mainOf(cc); } catch (e) { html = oops(e); }
+  if (stamp !== mainStamp) return;
+  if (res) fill(car, res.list); else car.innerHTML = html;
+}
+
+const pageHTML = (title, main) => `
+  <div class="r-page-head"><a class="back-btn" href="#/radios">← Toutes les radios</a><h2>${title}</h2><span class="cp-count" id="r-count"></span></div>
+  ${main ? `<h3 class="cp-sec" id="r-main-h"></h3><div class="r-grid" id="r-main">${SKEL(6)}</div><h3 class="cp-sec" id="r-rest-h">Toutes les autres radios</h3>` : ""}
+  <div class="r-grid" id="r-grid">${SKEL(12)}</div>
+  <div class="m-msg" id="r-empty" hidden></div>
+  <button type="button" class="back-btn m-more" id="r-more" hidden>Charger plus</button>`;
+
+// Grille alimentée page par page par l'annuaire
+async function pagedGrid(params, seen, emptyText){
+  const stamp = ST.stamp, grid = $("r-grid"), more = $("r-more"), empty = $("r-empty");
+  let offset = 0;
+  const next = async () => {
+    more.hidden = true;
+    let raw;
+    try { raw = await rb("stations/search?" + new URLSearchParams({ hidebroken:true, is_https:true, order:"clickcount", reverse:true, ...params, limit:PAGE, offset })); }
+    catch (e) { if (stamp === ST.stamp){ if (!offset) grid.innerHTML = ""; empty.innerHTML = oops(e); empty.hidden = false; more.hidden = !offset; } return; }
+    if (stamp !== ST.stamp) return;
+    fill(grid, dedupe(raw.filter(playable).map(toRadio), seen), offset > 0);
+    offset += PAGE;
+    more.hidden = raw.length < PAGE;
+    empty.textContent = emptyText;
+    empty.hidden = !!grid.children.length || !more.hidden;
+  };
+  more.addEventListener("click", next);
+  await next();
+}
+async function renderCountry(cc){
+  const stamp = ST.stamp;
+  body.innerHTML = pageHTML(`${flag(cc)} ${esc(countryName(cc))}`, true);
+  counts().then(m => { if (stamp === ST.stamp) $("r-count").textContent = plural(m.get(cc) || 0, "radio répertoriée", "radios répertoriées") + ". Seules celles lisibles sur un site sécurisé sont affichées."; }).catch(() => {});
+  let res = { list:[], chosen:false };
+  try { res = await mainOf(cc); } catch (e) { if (stamp === ST.stamp) body.innerHTML = oops(e); return; }
+  if (stamp !== ST.stamp) return;
+  if (!res.list.length){ $("r-main-h").hidden = $("r-main").hidden = $("r-rest-h").hidden = true; }
+  $("r-main-h").textContent = res.chosen ? "★ Principales radios" : "★ Les plus écoutées";
+  fill($("r-main"), res.list);
+  const seen = new Set(); dedupe(res.list, seen);
+  await pagedGrid({ countrycode:cc }, seen, res.list.length ? "Aucune autre radio pour ce pays." : "Aucune radio lisible sur un site sécurisé pour ce pays.");
+}
+async function renderTheme(t, cc){
+  const stamp = ST.stamp;
+  body.innerHTML = pageHTML(`${t.e} ${esc(t.l)}${cc ? " · " + flag(cc) + " " + esc(countryName(cc)) : ""}`, false);
+  let list;
+  try { list = await themeList(t, cc); } catch (e) { if (stamp === ST.stamp) body.innerHTML = oops(e); return; }
+  if (stamp !== ST.stamp) return;
+  const grid = $("r-grid"), more = $("r-more");
+  let shown = 0;
+  $("r-count").textContent = plural(list.length, "radio", "radios");
+  const next = () => { fill(grid, list.slice(shown, shown + PAGE), shown > 0); shown += PAGE; more.hidden = shown >= list.length; };
+  more.addEventListener("click", next);
+  next();
+  $("r-empty").textContent = "Aucune radio de ce thème pour ce pays.";
+  $("r-empty").hidden = !!list.length;
+}
+function renderSearch(){
+  const inCountry = ST.view === "c" ? ST.cc : null;
+  body.innerHTML = pageHTML(`Recherche « ${esc(ST.q)} »${inCountry ? " · " + flag(inCountry) + " " + esc(countryName(inCountry)) : ""}`, false);
+  return pagedGrid({ name:ST.q, ...(inCountry ? { countrycode:inCountry } : {}) }, new Set(), "Aucune radio ne porte ce nom.");
+}
+function render(){
+  ST.stamp++;
+  if (observer) observer.disconnect();
+  if (ST.q.length >= 2) renderSearch();
+  else if (ST.view === "c") renderCountry(ST.cc);
+  else if (ST.view === "t") renderTheme(ST.theme, ST.cc);
+  else renderHome();
+}
+
+/* ---------- Barre de recherche et choix du pays ---------- */
+const sel = $("r-country"), input = $("r-search");
+async function fillCountries(){
+  if (sel.options.length < 2){
+    let m;
+    try { m = await counts(); } catch (e) { return; }
+    if (sel.options.length < 2)
+      sel.insertAdjacentHTML("beforeend", [...m.keys()].map(cc => ({ cc, n:countryName(cc) })).sort((a, b) => a.n.localeCompare(b.n, "fr"))
+        .map(x => `<option value="${x.cc}">${flag(x.cc)} ${esc(x.n)}</option>`).join(""));
+  }
+  sel.value = ST.cc || "";
+}
+sel.addEventListener("change", () => {
+  location.hash = ST.view === "t" ? "#/radios/t/" + ST.theme.k + (sel.value ? "/" + sel.value : "") : sel.value ? "#/radios/c/" + sel.value : "#/radios";
+});
+let typing;
+input.addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(() => { ST.q = input.value.trim(); render(); }, 400); });
+
+/* ---------- Routage ---------- */
+window.radioRoute = function(h){
+  const m = h.match(/^#\/radios(?:\/(?:c\/([A-Z]{2})|t\/([a-z]+)(?:\/([A-Z]{2}))?))?$/);
+  const sec = $("radio-section");
+  if (!m){ sec.style.display = "none"; return false; }
+  document.querySelectorAll("#nav-tabs a").forEach(a => a.classList.toggle("active", a.dataset.tab === "musique"));
+  [document.querySelector(".hero"), $("rows"), $("country-page"), $("search-section"), $("media-section"), $("map-section"), $("guide-section"), document.querySelector(".search-box")]
+    .forEach(el => el && (el.style.display = "none"));
+  document.querySelector("main").style.marginTop = "0";
+  document.querySelector("#nav-tabs a.active").scrollIntoView({ block:"nearest", inline:"nearest" });   // sur téléphone, le menu défile
+  const theme = THEMES.find(t => t.k === m[2]) || null;
+  const view = m[1] ? "c" : theme ? "t" : "home", cc = m[1] || (theme && m[3]) || null;
+  const same = sec.style.display === "block" && ST.view === view && ST.cc === cc && ST.theme === theme && body.children.length;
+  sec.style.display = "block";
+  if (same) return true;            // route() est rappelée à la fin du chargement des chaînes TV : ne pas tout redessiner
+  Object.assign(ST, { view, cc, theme, q:"" });
+  clearTimeout(typing);
+  input.value = "";
+  input.placeholder = view === "c" ? "Chercher une radio de ce pays…" : "Chercher une radio…";
+  fillCountries();
+  render();
+  window.scrollTo(0, 0);
+  return true;
+};
+/* Utilisé par la carte du monde et par les lecteurs vidéo */
+window.TVRadio = { counts, mainOf, fill, stop };
+
+// Ouverture directe sur #/radios : afficher sans attendre le catalogue TV.
+if (/^#\/radios/.test(location.hash)){
+  window.radioRoute(decodeURIComponent(location.hash));
+  const ld = $("loader"); if (ld) ld.style.display = "none";
+}
+})();
+
+</script>
+<script>
+/* ============================================================
    TVFLIX — Onglet CARTE DU MONDE
    Carte interactive (d3 + world-atlas, chargés à la demande) :
    chaque pays est coloré selon son nombre de chaînes, un clic
-   affiche ses chaînes dans le panneau latéral.
+   affiche ses chaînes dans le panneau latéral. Un bouton bascule
+   la même carte sur les radios (#/carte/radio).
    ============================================================ */
 (() => {
 const LIBS = [
@@ -1624,6 +2157,17 @@ const $ = id => document.getElementById(id);
 const FR_NAMES = new Intl.DisplayNames(["fr"], { type:"region" });   // noms de pays en français
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let ready = null, building = null, built = false, SEL = null, COUNTS = new Map(), zoomer, svgSel, gSel, pathGen, FEATURES = [];
+/* Les deux visages de la carte. Les pays portent ici les codes iptv-org ;
+   l'annuaire des radios utilise le code ISO : seul le Royaume-Uni diffère (UK / GB). */
+const MODES = {
+  tv:{ base:"#/carte", one:"chaîne", many:"chaînes", none:"Aucune chaîne", colors:["#4a1018", "#ff2a35"], sel:"#ff4d57", label:"Carte du monde des chaînes TV",
+    counts:async () => { const m = new Map(); for (const ch of CATALOG) if (ch.country) m.set(ch.country, (m.get(ch.country) || 0) + 1); return m; } },
+  radio:{ base:"#/carte/radio", one:"radio", many:"radios", none:"Aucune radio", colors:["#0c2f3d", "#25c5ec"], sel:"#7ce3fb", label:"Carte du monde des radios",
+    counts:async () => new Map([...await TVRadio.counts()].map(([cc, n]) => [cc === "GB" ? "UK" : cc, n])) }
+};
+let MODE = "tv", APPLIED = null, stamp = 0;
+const isoOf = cc => cc === "UK" ? "GB" : cc;
+const units = n => n.toLocaleString("fr-FR") + " " + (n > 1 ? MODES[MODE].many : MODES[MODE].one);
 
 function loadScript(src){
   return new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => ko(new Error("chargement impossible : " + src)); document.head.appendChild(s); });
@@ -1657,17 +2201,10 @@ async function build(){
   catch (err){ status.textContent = "La carte n'a pas pu se charger (" + err.message + "). Vérifiez la connexion et rouvrez l'onglet."; return; }
   status.style.display = "none";
 
-  COUNTS = new Map();
-  for (const ch of CATALOG) if (ch.country) COUNTS.set(ch.country, (COUNTS.get(ch.country) || 0) + 1);
-  const max = Math.max(1, ...COUNTS.values());
-  const color = d3.scaleSequentialLog([1, max], d3.interpolateRgb("#4a1018", "#ff2a35"));
-  $("map-sub").textContent = `${COUNTS.size} pays · ${CATALOG.length.toLocaleString("fr-FR")} chaînes. Survolez un pays, cliquez pour voir ses chaînes.`;
-  $("map-legend").innerHTML = `<span>1 chaîne</span><i style="background:linear-gradient(90deg,${color(1)},${color(Math.sqrt(max))},${color(max)})"></i><span>${max} chaînes</span><span class="none"><b></b>aucune</span>`;
-
   const box = $("map-svg-wrap"), W = 960, H = 500;
   const proj = d3.geoNaturalEarth1().fitExtent([[8, 8], [W - 8, H - 8]], { type:"FeatureCollection", features:FEATURES });
   pathGen = d3.geoPath(proj);
-  svgSel = d3.select(box).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", "Carte du monde des chaînes TV");
+  svgSel = d3.select(box).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img");
   const defs = svgSel.append("defs");
   const rg = defs.append("radialGradient").attr("id", "map-glow").attr("cx", "50%").attr("cy", "40%").attr("r", "70%");
   rg.append("stop").attr("offset", "0%").attr("stop-color", "#1c1020");
@@ -1677,27 +2214,44 @@ async function build(){
   gSel.append("path").datum(d3.geoGraticule10()).attr("class", "graticule").attr("d", pathGen);
   const tip = $("map-tip");
   gSel.selectAll("path.country").data(FEATURES).join("path")
-    .attr("class", d => "country" + (COUNTS.get(d.properties.cc) ? " has" : ""))
+    .attr("class", "country")
     .attr("d", pathGen)
-    .attr("fill", d => { const n = COUNTS.get(d.properties.cc); return n ? color(n) : "#1b1b24"; })
     .on("mousemove", (e, d) => {
       const cc = d.properties.cc, info = cc ? countryInfo(cc) : { name:d.properties.name, flag:"", n:0 };
-      tip.innerHTML = `<b>${esc(info.flag)} ${esc(info.name)}</b><span>${info.n ? info.n + (info.n > 1 ? " chaînes" : " chaîne") : "Aucune chaîne"}</span>`;
+      tip.innerHTML = `<b>${esc(info.flag)} ${esc(info.name)}</b><span>${info.n ? units(info.n) : MODES[MODE].none}</span>`;
       const r = box.getBoundingClientRect();
       tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 170) + "px";
       tip.style.top = (e.clientY - r.top + 14) + "px";
       tip.style.display = "block";
     })
     .on("mouseleave", () => { tip.style.display = "none"; })
-    .on("click", (e, d) => { if (COUNTS.get(d.properties.cc)) location.hash = "#/carte/" + d.properties.cc; });
+    .on("click", (e, d) => { if (COUNTS.get(d.properties.cc)) location.hash = MODES[MODE].base + "/" + d.properties.cc; });
 
   zoomer = d3.zoom().scaleExtent([1, 8]).translateExtent([[0, 0], [W, H]])
     .on("zoom", e => gSel.attr("transform", e.transform));
   svgSel.call(zoomer).on("dblclick.zoom", null);
   $("map-zin").addEventListener("click", () => svgSel.transition().duration(300).call(zoomer.scaleBy, 1.6));
   $("map-zout").addEventListener("click", () => svgSel.transition().duration(300).call(zoomer.scaleBy, 1 / 1.6));
-  $("map-zreset").addEventListener("click", () => { location.hash = "#/carte"; });
+  $("map-zreset").addEventListener("click", () => { location.hash = MODES[MODE].base; });
   built = true;
+}
+
+/* ---------- Coloration : chaînes TV ou radios ---------- */
+async function applyMode(){
+  if (APPLIED === MODE) return;
+  const mode = MODE, M = MODES[mode], counts = await M.counts();
+  if (mode !== MODE) return;          // l'utilisateur a rebasculé pendant le chargement
+  COUNTS = counts; APPLIED = mode;
+  const total = [...COUNTS.values()].reduce((a, n) => a + n, 0), max = Math.max(1, ...COUNTS.values());
+  const color = d3.scaleSequentialLog([1, max], d3.interpolateRgb(...M.colors));
+  $("map-sub").textContent = `${COUNTS.size} pays · ${units(total)}. Survolez un pays, cliquez pour ${mode === "tv" ? "voir ses chaînes" : "écouter ses radios"}.`;
+  $("map-legend").innerHTML = `<span>1 ${M.one}</span><i style="background:linear-gradient(90deg,${color(1)},${color(Math.sqrt(max))},${color(max)})"></i><span>${units(max)}</span><span class="none"><b></b>aucune</span>`;
+  $("map-section").style.setProperty("--map-accent", M.colors[1]);
+  $("map-section").style.setProperty("--map-sel", M.sel);
+  svgSel.attr("aria-label", M.label);
+  gSel.selectAll("path.country")
+    .classed("has", d => !!COUNTS.get(d.properties.cc))
+    .attr("fill", d => { const n = COUNTS.get(d.properties.cc); return n ? color(n) : "#1b1b24"; });
 }
 
 /* ---------- Panneau latéral ---------- */
@@ -1710,26 +2264,29 @@ function renderList(){
   $("map-list").innerHTML = items.map(x => `
     <button class="map-row" data-cc="${esc(x.cc)}">
       <span class="f">${esc(x.flag)}</span><span class="n">${esc(x.name)}</span>
-      <span class="mbar"><i style="width:${Math.max(3, Math.round(Math.sqrt(x.n / max) * 100))}%"></i></span><span class="c">${x.n}</span>
+      <span class="mbar"><i style="width:${Math.max(3, Math.round(Math.sqrt(x.n / max) * 100))}%"></i></span><span class="c">${x.n.toLocaleString("fr-FR")}</span>
     </button>`).join("") || `<div class="m-msg">Aucun pays ne correspond.</div>`;
-  $("map-list").querySelectorAll(".map-row").forEach(b => b.addEventListener("click", () => { location.hash = "#/carte/" + b.dataset.cc; }));
+  $("map-list").querySelectorAll(".map-row").forEach(b => b.addEventListener("click", () => { location.hash = MODES[MODE].base + "/" + b.dataset.cc; }));
 }
 function showCountry(cc){
   SEL = cc;
   gSel.selectAll("path.country").classed("sel", d => d.properties.cc === cc);
   const info = countryInfo(cc);
-  const res = pageTitleAndList("c:" + cc);
-  const list = res ? res.list : [];
   $("map-default").style.display = "none";
   const panel = $("map-country"); panel.style.display = "";
   $("map-c-title").textContent = `${info.flag} ${info.name}`;
-  $("map-c-count").textContent = list.length + (list.length > 1 ? " chaînes disponibles" : " chaîne disponible");
-  const shown = list.slice(0, 8);
   const grid = $("map-cards");
-  grid.innerHTML = shown.map((ch, ci) => cardHTML(ch, ci)).join("");
-  bindCardEvents(grid, shown);
-  runHealthChecks(shown, true);
-  $("map-c-all").textContent = list.length > shown.length ? `Voir les ${list.length} chaînes ›` : "Ouvrir la page du pays ›";
+  grid.classList.toggle("radio", MODE === "radio");
+  if (MODE === "radio") showRadios(cc, info.n, grid);
+  else {
+    const res = pageTitleAndList("c:" + cc);
+    const list = res ? res.list : [], shown = list.slice(0, 8);
+    $("map-c-count").textContent = list.length + (list.length > 1 ? " chaînes disponibles" : " chaîne disponible");
+    grid.innerHTML = shown.map((ch, ci) => cardHTML(ch, ci)).join("");
+    bindCardEvents(grid, shown);
+    runHealthChecks(shown, true);
+    $("map-c-all").textContent = list.length > shown.length ? `Voir les ${list.length} chaînes ›` : "Ouvrir la page du pays ›";
+  }
   // zoom doux sur le pays (s'il est dessiné à cette échelle)
   const f = FEATURES.find(x => x.properties.cc === cc);
   if (f){
@@ -1744,6 +2301,17 @@ function showCountry(cc){
     svgSel.transition().duration(650).call(zoomer.transform, d3.zoomIdentity.translate(W / 2, H / 2).scale(Math.max(1, k)).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
   }
 }
+async function showRadios(cc, n, grid){
+  const mine = ++stamp;
+  $("map-c-count").textContent = n > 1 ? units(n) + " répertoriées" : "1 radio répertoriée";
+  $("map-c-all").textContent = "Voir toutes ses radios ›";
+  grid.innerHTML = '<div class="m-msg" style="padding:0">Chargement…</div>';
+  let list = null;
+  try { list = (await TVRadio.mainOf(isoOf(cc))).list.slice(0, 8); } catch (e) {}
+  if (mine !== stamp || MODE !== "radio") return;
+  if (list && list.length) TVRadio.fill(grid, list);
+  else grid.innerHTML = `<div class="m-msg" style="padding:0;grid-column:1/-1">${list ? "Aucune radio lisible sur un site sécurisé pour ce pays." : "L'annuaire des radios ne répond pas. Réessayez dans un instant."}</div>`;
+}
 function showDefault(){
   SEL = null;
   if (gSel) gSel.selectAll("path.country").classed("sel", false);
@@ -1753,27 +2321,39 @@ function showDefault(){
   if (svgSel) svgSel.transition().duration(500).call(zoomer.transform, d3.zoomIdentity);
 }
 $("map-filter").addEventListener("input", renderList);
-$("map-back").addEventListener("click", () => { location.hash = "#/carte"; });
-$("map-c-all").addEventListener("click", () => { if (SEL) location.hash = "#/p/c:" + SEL; });
+$("map-back").addEventListener("click", () => { location.hash = MODES[MODE].base; });
+$("map-c-all").addEventListener("click", () => { if (SEL) location.hash = MODE === "radio" ? "#/radios/c/" + isoOf(SEL) : "#/p/c:" + SEL; });
+$("map-mode").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { location.hash = MODES[b.dataset.mode].base + (SEL ? "/" + SEL : ""); }));
 
-/* ---------- Routage : #/carte et #/carte/FR ---------- */
+/* ---------- Routage : #/carte, #/carte/FR, #/carte/radio et #/carte/radio/FR ---------- */
 window.mapRoute = function(h){
   // La carte est la page d'arrivée : adresse vide, « # » ou « #/ » l'affichent aussi.
-  const m = h.match(/^(?:#?\/?|#\/carte(?:\/([A-Z]{2}))?)$/);
+  const m = h.match(/^(?:#?\/?|#\/carte(?:\/(radio))?(?:\/([A-Z]{2}))?)$/);
   const sec = $("map-section");
   if (!m){ sec.style.display = "none"; return false; }
   document.querySelectorAll("#nav-tabs a").forEach(a => a.classList.toggle("active", a.dataset.tab === "carte"));
   [document.querySelector(".hero"), $("rows"), $("country-page"), $("search-section"), $("media-section"), document.querySelector(".search-box")]
     .forEach(el => el && (el.style.display = "none"));
   document.querySelector("main").style.marginTop = "0";
-  const wasHidden = sec.style.display !== "block";
+  const wasHidden = sec.style.display !== "block", asked = location.hash;
   sec.style.display = "block";
   if (wasHidden) window.scrollTo(0, 0);
+  MODE = m[1] || "tv";
+  $("map-mode").querySelectorAll("button").forEach(b => { const on = b.dataset.mode === MODE; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   if (!CATALOG.length) return true;   // catalogue TV pas encore chargé : route() sera rappelée à la fin du chargement
   if (!building) building = build().finally(() => { if (!built) building = null; });
-  building.then(() => {
+  building.then(async () => {
     if (!built) return;
-    if (m[1] && COUNTS.get(m[1])) showCountry(m[1]); else showDefault();
+    const mode = MODE;
+    try { await applyMode(); }
+    catch (e) {
+      if (mode !== MODE) return;
+      $("map-status").textContent = "L'annuaire des radios ne répond pas. Réessayez dans un instant."; $("map-status").style.display = "";
+      return;
+    }
+    if (mode !== MODE || location.hash !== asked) return;
+    $("map-status").style.display = "none";
+    if (m[2] && COUNTS.get(m[2])) showCountry(m[2]); else showDefault();
   });
   return true;
 };

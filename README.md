@@ -1,6 +1,6 @@
 # TVFlix
 
-Site de chaînes de télévision du monde entier, de films et de musique libres de droit.
+Site de chaînes de télévision et de radios du monde entier, de films et de musique libres de droit.
 
 ## Contenu du dossier
 
@@ -23,6 +23,15 @@ Site de chaînes de télévision du monde entier, de films et de musique libres 
 - Dans le Programme TV, le bouton « ❤ Mes chaînes » n'affiche que ces chaînes, tous pays confondus.
 - « Vues récemment » garde les 12 dernières chaînes dont l'image a vraiment démarré.
 - Tout est enregistré dans le navigateur du visiteur (`localStorage`, clés `tvflix-favoris` et `tvflix-recents`) : pas de compte, mais les favoris ne passent pas d'un appareil à l'autre.
+
+## Radios du monde
+
+- Les radios viennent de [Radio Browser](https://www.radio-browser.info), un annuaire mondial gratuit, sans clé, tenu par des bénévoles. Le son vient directement du serveur de chaque radio.
+- On les trouve dans l'onglet « Musique & radios », et sur la carte du monde avec le bouton « Radios ».
+- **Principales radios** : la liste `MAIN` dans `index.html`, faite à la main pour 20 pays (une ligne par pays : identifiant Radio Browser + nom affiché). Les autres pays affichent leurs radios les plus écoutées.
+- **Thèmes** : la liste `THEMES` dans `index.html` regroupe les étiquettes de l'annuaire en 18 thèmes.
+- Seules les radios en https sont affichées : le navigateur bloque les autres sur un site sécurisé.
+- À chaque lecture, le site signale l'écoute à Radio Browser, comme l'annuaire le demande : c'est ce qui classe les radios par popularité.
 
 ## Mise en ligne (une seule fois)
 
